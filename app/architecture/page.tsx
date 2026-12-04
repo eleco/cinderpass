@@ -1,13 +1,14 @@
 
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import { ArchitectureMap } from '@/components/ArchitectureMap';
 import { SiteFooter } from '@/components/SiteFooter';
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: 'Security Architecture',
   description:
     'How Cinderpass separates ciphertext from the decryption key: browser-side encryption, URL fragment key delivery, and one-time burn semantics.',
-};
+  path: '/architecture',
+});
 
 export default function ArchitecturePage() {
   return (

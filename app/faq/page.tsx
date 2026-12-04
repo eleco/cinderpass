@@ -1,13 +1,15 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import { FaqAccordion } from '@/components/FaqAccordion';
 import { JsonLd } from '@/components/JsonLd';
 import { getConfiguredBaseUrl } from '@/lib/utils';
 import { SiteFooter } from '@/components/SiteFooter';
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: 'FAQ',
-  description: 'How Cinderpass works, how strong the security is, and what happens to your secrets.',
-};
+  description:
+    'How Cinderpass works, how strong the security is, and what happens to your secrets after they are read.',
+  path: '/faq',
+});
 
 const sections = [
   {

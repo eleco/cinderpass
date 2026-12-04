@@ -463,6 +463,13 @@ export function SecretReader({ id }: { id: string }) {
           </button>
         </div>
       ) : null}
+      {secret ? (
+        <div className="notice">
+          <strong>Need to send something private too?</strong>{' '}
+          A password, a door code, where you left the key: <a href="/">create your own one-time link</a>.
+          Free, no account.
+        </div>
+      ) : null}
     </div>
   );
 }

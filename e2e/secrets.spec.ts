@@ -81,6 +81,8 @@ test('a secret is created, read once by someone else, then gone', async ({ brows
   await reveal(recipient.page);
   await expect(recipient.page.locator('.output .code')).toHaveText(message);
   await expect(recipient.page.getByText(/this link won't work again/)).toBeVisible();
+  // Every recipient is invited to send their own.
+  await expect(recipient.page.getByRole('link', { name: 'create your own one-time link' })).toHaveAttribute('href', '/');
   expect(recipient.traffic.some((entry) => entry.includes(new URL(link).pathname.replace('/secret/', '/api/retrieve/')))).toBe(true);
   expectNeverSent(recipient.traffic, keyOf(link), 'the key in the link');
 
@@ -169,4 +171,17 @@ test('a link with a damaged key is refused without burning the secret', async ({
   await intact.page.goto(link);
   await reveal(intact.page);
   await expect(intact.page.locator('.output .code')).toHaveText('still here');
+});
+
+test('a pasted secret link shows a branded preview card, without revealing anything', async ({ request }) => {
+  // What chat apps and social networks fetch to build their link preview.
+  const page = await request.get('/secret/preview-check');
+  const html = await page.text();
+  const meta = (property: string) => new RegExp(`<meta (?:property|name)="${property}" content="([^"]*)"`).exec(html)?.[1];
+  expect(meta('og:title')).toBe('Someone sent you a secret — Cinderpass');
+  expect(meta('twitter:card')).toBe('summary_large_image');
+  expect(meta('robots')).toBe('noindex, nofollow');
+  const image = await request.get(new URL(meta('og:image')!).pathname);
+  expect(image.status()).toBe(200);
+  expect(image.headers()['content-type']).toBe('image/jpeg');
 });

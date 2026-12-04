@@ -1,11 +1,12 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import { LandingPage } from '@/components/LandingPage';
 
-export const metadata: Metadata = {
-  title: 'Secure Password Sharing',
+export const metadata = pageMetadata({
+  title: 'Share a Password Securely with a One-Time Link',
   description:
-    'Share passwords and credentials securely with a one-time link. Encrypted in the browser, burned after reading. No accounts required.',
-};
+    'Share a password or login with a one-time link instead of chat or email. Encrypted in your browser, deleted after it is read. Free, no account.',
+  path: '/secure-password-sharing',
+});
 
 export default function SecurePasswordSharingPage() {
   return (

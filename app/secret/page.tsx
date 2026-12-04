@@ -1,12 +1,13 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import { SecretReaderFromPath } from '@/components/forms';
 import { SecurityExplainer } from '@/components/SecurityExplainer';
 import { SiteFooter } from '@/components/SiteFooter';
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: 'Someone sent you a secret',
-  robots: { index: false, follow: false },
-};
+  description: 'Open it once, then it is gone. Encrypted in the sender\'s browser with Cinderpass.',
+  noindex: true,
+});
 
 export default function SecretPage() {
   return (

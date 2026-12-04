@@ -4,6 +4,17 @@ import { HowItWorks } from '@/components/HowItWorks';
 import { getConfiguredBaseUrl } from '@/lib/utils';
 import { REPO_URL } from '@/lib/source';
 import { SiteFooter } from '@/components/SiteFooter';
+import { pageMetadata } from '@/lib/metadata';
+
+const DESCRIPTION =
+  'Send a password, door code or private message as a one-time link. Encrypted in your browser, deleted after it is read. Free, no account needed.';
+
+export const metadata = pageMetadata({
+  title: 'Send a Password or Secret That Self-Destructs — Cinderpass',
+  absoluteTitle: true,
+  description: DESCRIPTION,
+  path: '/',
+});
 
 const base = getConfiguredBaseUrl();
 
@@ -15,8 +26,7 @@ const appSchema = {
   applicationCategory: 'SecurityApplication',
   operatingSystem: 'Web',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  description:
-    'Send a private message that disappears after it is read: a door code, where you left the key, a Wi-Fi or account password. Encrypted in your browser. Free, no account needed.',
+  description: DESCRIPTION,
 };
 
 export default function HomePage() {

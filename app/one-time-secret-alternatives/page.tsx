@@ -1,13 +1,14 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import { JsonLd } from '@/components/JsonLd';
 import { getConfiguredBaseUrl } from '@/lib/utils';
 import { SiteFooter } from '@/components/SiteFooter';
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: 'One-Time Secret Alternatives in 2026',
   description:
-    'Comparing the best One-Time Secret alternatives: Yopass, PrivateBin, Bitwarden Send, and Cinderpass. Encryption models, features, and honest trade-offs.',
-};
+    'Comparing One-Time Secret alternatives: 1time.io, Password Pusher, Yopass, PrivateBin, Bitwarden Send and Cinderpass. Encryption models, features and honest trade-offs.',
+  path: '/one-time-secret-alternatives',
+});
 
 const base = getConfiguredBaseUrl();
 
@@ -45,7 +46,7 @@ const faqSchema = {
       name: 'What is the best free One-Time Secret alternative?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'For browser-side encryption with no account required, Cinderpass and Yopass are the strongest free alternatives. Cinderpass adds a request flow (ask someone to submit a secret to you), passphrase protection that does not burn the secret on wrong attempts, and a destroy-before-open token. All options listed here are free for basic use.',
+        text: 'For browser-side encryption with no account required, Cinderpass, 1time.io and Yopass are the strongest free alternatives. 1time.io adds file sharing, a CLI and a browser extension. Cinderpass is built for non-technical recipients, locks a secret after five wrong passphrases, and links every deployed build to its source commit. Both have a request flow (ask someone to send a secret to you). All options listed here are free for basic use.',
       },
     },
     {
@@ -53,7 +54,7 @@ const faqSchema = {
       name: 'Can I self-host a One-Time Secret alternative?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. Yopass, PrivateBin, and Cinderpass are all open source and self-hostable. PrivateBin is the most widely self-hosted option. Cinderpass is a static site plus a small Cloudflare Worker and an Upstash Redis database, and deploys to a free Cloudflare account.',
+        text: 'Yes. Yopass, PrivateBin, 1time.io, Password Pusher and Cinderpass are all open source and self-hostable. PrivateBin is the most widely self-hosted option; 1time.io and Password Pusher ship Docker images. Cinderpass is a static site plus a small Cloudflare Worker and an Upstash Redis database, and deploys to a free Cloudflare account.',
       },
     },
   ],
@@ -80,7 +81,7 @@ export default function OTSAlternativesPage() {
               One-Time Secret alternatives in 2026
             </h1>
             <p style={{ margin: 0, fontSize: '1.1rem', color: 'var(--muted)', lineHeight: 1.6 }}>
-              One-Time Secret pioneered the burn-after-read category in 2012. Since then, the encryption
+              One-Time Secret popularised the burn-after-read category in 2012. Since then, the encryption
               model has moved on. Here is an honest comparison of the best alternatives — what each one
               actually does with your secret, verified from source code and documentation.
             </p>
@@ -147,10 +148,12 @@ export default function OTSAlternativesPage() {
                   {[
                     { name: 'One-Time Secret', enc: 'Server', holdsKey: true, safePass: false, request: false, destroy: false, oss: true },
                     { name: 'Yopass', enc: 'Browser', holdsKey: false, safePass: false, request: false, destroy: false, oss: true },
-                    { name: 'PrivateBin', enc: 'Browser', holdsKey: false, safePass: true, request: false, destroy: false, oss: true },
+                    { name: 'PrivateBin', enc: 'Browser', holdsKey: false, safePass: true, request: false, destroy: true, oss: true },
                     { name: 'Bitwarden Send', enc: 'Browser', holdsKey: false, safePass: true, request: false, destroy: true, oss: true },
+                    { name: '1time.io', enc: 'Browser', holdsKey: false, safePass: true, request: true, destroy: true, oss: true },
+                    { name: 'Password Pusher', enc: 'Server', holdsKey: true, safePass: null, request: true, destroy: true, oss: true },
                     { name: 'Cinderpass', enc: 'Browser', holdsKey: false, safePass: true, request: true, destroy: true, oss: true, highlight: true },
-                  ].map((row, i) => (
+                  ].map((row: { name: string; enc: string; holdsKey: boolean; safePass: boolean | null; request: boolean; destroy: boolean; oss: boolean; highlight?: boolean }, i) => (
                     <tr
                       key={row.name}
                       style={{
@@ -161,7 +164,7 @@ export default function OTSAlternativesPage() {
                       <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.name}</td>
                       <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)', color: row.enc === 'Server' ? 'var(--muted)' : 'var(--success)' }}>{row.enc}</td>
                       <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)', color: row.holdsKey ? 'var(--danger)' : 'var(--success)' }}>{row.holdsKey ? 'Yes' : 'No'}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.safePass ? '✓' : '–'}</td>
+                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.safePass === null ? 'Not documented' : row.safePass ? '✓' : '–'}</td>
                       <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.request ? '✓' : '–'}</td>
                       <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.destroy ? '✓' : '–'}</td>
                       <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.oss ? '✓' : '–'}</td>
@@ -171,7 +174,7 @@ export default function OTSAlternativesPage() {
               </table>
             </div>
             <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)', lineHeight: 1.5 }}>
-              "Safe passphrase" means a wrong passphrase does not burn the secret. Verified from source code and official documentation, April 2026.
+              "Safe passphrase" means a wrong passphrase does not burn the secret. Verified from source code and official documentation in April 2026; 1time.io and Password Pusher checked December 2026.
             </p>
           </section>
 
@@ -235,7 +238,7 @@ export default function OTSAlternativesPage() {
               </p>
               <p style={{ margin: 0, lineHeight: 1.7 }}>
                 PrivateBin supports expiry and burn-after-read but the interface is oriented toward pastes
-                rather than credential handoffs. There is no request flow, no destroy token, and no
+                rather than credential handoffs. The creator gets a delete link, but there is no request flow and no
                 purpose-built UI for sharing credentials vs. sharing text.
               </p>
               <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>
@@ -263,6 +266,39 @@ export default function OTSAlternativesPage() {
               </p>
             </div>
 
+            {/* 1time.io */}
+            <div style={{ display: 'grid', gap: '0.75rem', paddingLeft: '1rem', borderLeft: '3px solid var(--border)' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>1time.io</h3>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                1time.io has been running since 2018 and is the most feature-rich of the browser-side tools.
+                Secrets are encrypted with AES-256-GCM in the browser and the key stays in the URL fragment.
+                A wrong passphrase is rejected without using up a view. Beyond text it handles encrypted
+                files up to 250 MB, links that allow up to 10 views and last up to 30 days, QR codes, a
+                request flow, a CLI and a browser extension, in seven languages. It is open source (MIT)
+                and self-hostable with Docker.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>
+                <strong style={{ color: 'var(--text)' }}>Best for:</strong> Developers and teams who want file sharing, a CLI or an extension alongside one-time text links.
+              </p>
+            </div>
+
+            {/* Password Pusher */}
+            <div style={{ display: 'grid', gap: '0.75rem', paddingLeft: '1rem', borderLeft: '3px solid var(--border)' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Password Pusher</h3>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                Password Pusher has been running since 2011 and is built for businesses: pushes for
+                passwords, text, files and URLs, requests for collecting credentials, audit logs, team
+                policies and custom branding on paid plans, in around 30 languages. Encryption is
+                server-side:{' '}
+                <a href="https://docs.pwpush.com/docs/security/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>its documentation</a>{' '}
+                says data is stored encrypted with AES-GCM and that it does not provide client-side
+                encryption, so the server can decrypt. It is open source and self-hostable.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>
+                <strong style={{ color: 'var(--text)' }}>Best for:</strong> Businesses and MSPs that want accounts, audit trails and branding, and accept server-side encryption.
+              </p>
+            </div>
+
             {/* Cinderpass */}
             <div style={{ display: 'grid', gap: '0.75rem', padding: '1rem', borderRadius: '16px', border: '1px solid rgba(255,107,61,0.25)', background: 'rgba(255,107,61,0.04)' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Cinderpass</h3>
@@ -271,13 +307,14 @@ export default function OTSAlternativesPage() {
                 with AES-256-GCM in the browser; the decryption key lives in the URL fragment and never
                 reaches the server. Passphrase protection uses PBKDF2-SHA256 client-side — a wrong
                 passphrase increments a per-secret attempt counter (locked after 5 failures) but does not
-                burn the secret. Every link includes a destroy token for pre-delivery revocation.
+                burn the secret. The sender can delete a link before it is opened.
               </p>
               <p style={{ margin: 0, lineHeight: 1.7 }}>
-                The feature that sets it apart is the <strong>request flow</strong>: you can create a
-                secure request page, share the URL with a colleague or contractor, and they submit
-                credentials to you through an encrypted form — no back-and-forth in chat, no credentials
-                in email. No account is required on either side.
+                It is designed for people who are not security experts: a door code, a Wi-Fi password,
+                where you left the key. The <strong>request flow</strong> lets you ask someone for a secret:
+                they type it on a private page and only you can open it. Opening takes two deliberate
+                clicks, so link previews in chat apps cannot burn a secret, and five wrong passphrases lock
+                it. No account is required on either side.
               </p>
               <p style={{ margin: 0, lineHeight: 1.7 }}>
                 Honest caveats: Cinderpass is newer and has not yet had an independent security audit. The
@@ -287,7 +324,7 @@ export default function OTSAlternativesPage() {
                 an independent third party.
               </p>
               <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>
-                <strong style={{ color: 'var(--text)' }}>Best for:</strong> Teams that need browser-side encryption, a request flow, and no account requirement. A self-contained credential handoff surface.
+                <strong style={{ color: 'var(--text)' }}>Best for:</strong> Sending or requesting a one-off secret with browser-side encryption and no account, including with people who are not technical.
               </p>
             </div>
           </section>
@@ -298,12 +335,14 @@ export default function OTSAlternativesPage() {
               Which one should you use?
             </h2>
             <ul style={{ margin: 0, paddingLeft: '1.4rem', display: 'grid', gap: '0.6rem', lineHeight: 1.7 }}>
-              <li><strong>You need to collect credentials from someone, not just send them →</strong> Cinderpass (only tool with a request flow)</li>
+              <li><strong>You need to collect a secret from someone, not just send one →</strong> Cinderpass or 1time.io (browser-side), or Password Pusher (server-side)</li>
+              <li><strong>You need to send files, or want a CLI or browser extension →</strong> 1time.io</li>
+              <li><strong>You need team accounts, audit logs or your own branding →</strong> Password Pusher (paid plans)</li>
               <li><strong>You are already on Bitwarden →</strong> Bitwarden Send (no extra tool needed)</li>
               <li><strong>You want to self-host on PHP with no database →</strong> PrivateBin</li>
               <li><strong>You want browser-side encryption, self-hosted, Go stack →</strong> Yopass</li>
               <li><strong>Server-side encryption is acceptable and you want the most battle-tested option →</strong> One-Time Secret</li>
-              <li><strong>You need browser-side encryption, no account, and open-source code you can verify against the deployed build →</strong> Cinderpass</li>
+              <li><strong>You are sending to someone non-technical, or want open-source code you can verify against the deployed build →</strong> Cinderpass</li>
             </ul>
           </section>
 

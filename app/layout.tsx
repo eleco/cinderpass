@@ -2,6 +2,7 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
 import { getConfiguredBaseUrl } from '@/lib/utils';
+import { pageMetadata } from '@/lib/metadata';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -14,17 +15,17 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
+  ...pageMetadata({
+    title: 'Send a Password or Secret That Self-Destructs — Cinderpass',
+    absoluteTitle: true,
+    description:
+      'Send a password, door code or private message as a one-time link. Encrypted in your browser, deleted after it is read. Free, no account needed.',
+  }),
   title: {
-    default: 'Cinderpass — Send a Secret Message That Disappears',
+    default: 'Send a Password or Secret That Self-Destructs — Cinderpass',
     template: '%s — Cinderpass',
   },
-  description:
-    'Send a private message that disappears after it is read: a door code, where you left the key, a Wi-Fi or account password. Encrypted in your browser. Free, no account needed.',
   metadataBase: new URL(getConfiguredBaseUrl()),
-  openGraph: {
-    siteName: 'Cinderpass',
-    type: 'website',
-  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,11 +1,12 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import { LandingPage } from '@/components/LandingPage';
 
-export const metadata: Metadata = {
-  title: 'Send a Secret Message — End-to-End Encrypted, Burn After Reading',
+export const metadata = pageMetadata({
+  title: 'Send a Secret Message That Self-Destructs',
   description:
-    'Send a secret message that disappears after reading. Encrypted in your browser, destroyed on first open. No accounts, no plaintext storage.',
-};
+    'Send a private message that disappears after it is read. Encrypted in your browser, deleted on first open. Free, no account needed.',
+  path: '/send-secret-message',
+});
 
 export default function SendSecretMessagePage() {
   return (

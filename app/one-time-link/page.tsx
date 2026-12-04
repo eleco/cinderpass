@@ -1,11 +1,12 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import { LandingPage } from '@/components/LandingPage';
 
-export const metadata: Metadata = {
-  title: 'One-Time Link — Share Secrets That Self-Destruct',
+export const metadata = pageMetadata({
+  title: 'One-Time Link: Share a Secret That Self-Destructs',
   description:
-    'Generate a one-time link for any secret. Encrypted in the browser, destroyed on first open. No accounts, no storage of plaintext.',
-};
+    'Create a one-time link for a password, code or message. Encrypted in your browser, deleted after it is opened once. Free, no account.',
+  path: '/one-time-link',
+});
 
 export default function OneTimeLinkPage() {
   return (
