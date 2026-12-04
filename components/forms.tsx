@@ -7,6 +7,7 @@ import { retrieveAndDecryptSecret } from '@/lib/reveal';
 import { rememberRequest, rememberSent } from '@/lib/outbox';
 import { createRequestKeys, sealAnswer } from '@/lib/sealed';
 import { usePathToken } from './usePathToken';
+import { MoreOptions } from './MoreOptions';
 
 type SecretCreateResponse = { url: string; id: string; destroyToken: string };
 type RequestCreateResponse = { requestUrl: string; token: string };
@@ -72,14 +73,6 @@ function PassphraseInput({
   );
 }
 
-const EXAMPLES = [
-  { label: 'Where the key is', note: 'Where the key is', text: 'The spare key is ' },
-  { label: 'Door code', note: 'Door code', text: 'The door code is ' },
-  { label: 'Wi-Fi password', note: 'Wi-Fi', text: 'Wi-Fi name: \nPassword: ' },
-  { label: 'Where to meet', note: 'Where to meet', text: "Let's meet at " },
-  { label: 'A password', note: 'Login', text: 'Username: \nPassword: ' },
-];
-
 // `initial` pre-fills the form: a use-case page can start from a template, and the password
 // generator hands over the password it made. Nothing is sent until the person submits.
 export function SecretCreateForm({ initial }: { initial?: { text: string; title?: string } } = {}) {
@@ -101,16 +94,6 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
   useEffect(() => {
     if (secretInput.current?.value) setSecret(secretInput.current.value);
   }, []);
-
-  function applyExample(example: (typeof EXAMPLES)[number]) {
-    setSecret(example.text);
-    if (!note) setNote(example.note);
-    const input = secretInput.current;
-    if (input) {
-      input.focus();
-      requestAnimationFrame(() => input.setSelectionRange(example.text.length, example.text.length));
-    }
-  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -185,49 +168,40 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
   }
 
   return (
-    <form className="form-pinned" onSubmit={onSubmit}>
-      <div className="form-fields">
-        <div>
-          <label className="label" htmlFor="secret-message">Your secret</label>
-          {!secret ? (
-            <div className="example-chips" role="group" aria-label="Ideas">
-              {EXAMPLES.map((example) => (
-                <button key={example.label} type="button" className="example-chip" onClick={() => applyExample(example)}>
-                  {example.label}
-                </button>
-              ))}
+    <form className="send-form" onSubmit={onSubmit}>
+      <label className="sr-only" htmlFor="secret-message">Your secret</label>
+      <textarea
+        id="secret-message"
+        ref={secretInput}
+        value={secret}
+        onChange={(e) => setSecret(e.target.value)}
+        placeholder="What do you want to send?"
+      />
+      <div className="send-actions">
+        <MoreOptions defaultOpen={Boolean(initial?.title)}>
+          <div className="options-grid">
+            <div>
+              <label className="label" htmlFor="secret-passphrase">Extra password (optional)</label>
+              <PassphraseInput id="secret-passphrase" value={passphrase} onChange={setPassphrase} placeholder="" />
+              <p className="field-hint">They'll need it to open the message. Tell them in person or by phone.</p>
             </div>
-          ) : null}
-          <textarea
-            id="secret-message"
-            ref={secretInput}
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-            placeholder="Example: The spare key is under the blue flowerpot by the back door."
-          />
-        </div>
-        <div className="row">
-          <div>
-            <label className="label" htmlFor="secret-passphrase">Extra password (optional)</label>
-            <PassphraseInput id="secret-passphrase" value={passphrase} onChange={setPassphrase} placeholder="" />
-            <p className="field-hint">They'll need it to open the message. Tell them in person or by phone.</p>
+            <div>
+              <label className="label" htmlFor="secret-ttl">Delete if not opened within</label>
+              <select id="secret-ttl" value={ttlHours} onChange={(e) => setTtlHours(e.target.value)}>
+                <option value="1">1 hour</option>
+                <option value="24">1 day</option>
+                <option value="168">7 days</option>
+              </select>
+            </div>
           </div>
           <div>
-            <label className="label" htmlFor="secret-ttl">Delete if not opened within</label>
-            <select id="secret-ttl" value={ttlHours} onChange={(e) => setTtlHours(e.target.value)}>
-              <option value="1">1 hour</option>
-              <option value="24">1 day</option>
-              <option value="168">7 days</option>
-            </select>
+            <label className="label" htmlFor="secret-title">Title (optional)</label>
+            <input id="secret-title" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Example: Where the key is" maxLength={140} />
+            <p className="field-hint">Shown before they open it, and not locked. Don't put the secret here.</p>
           </div>
-        </div>
-        <div>
-          <label className="label" htmlFor="secret-title">Title (optional)</label>
-          <input id="secret-title" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Example: Where the key is" maxLength={140} />
-          <p className="field-hint">Shown before they open it, and not locked. Don't put the secret here.</p>
-        </div>
+        </MoreOptions>
+        <button className="send-submit">Create secret link</button>
       </div>
-      <button>Create secret link</button>
       {status ? <p className={`small ${isError ? 'error' : 'muted'}`}>{status}</p> : null}
       {resultUrl ? (
         <div className="output stack">
@@ -298,28 +272,30 @@ export function SecretRequestForm() {
   }
 
   return (
-    <form className="form-pinned" onSubmit={onSubmit}>
-      <div className="form-fields">
-        <div>
-          <label className="label" htmlFor="request-label">What are you asking for?</label>
-          <input id="request-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Example: The gate code" required maxLength={100} />
-        </div>
-        <div className="row">
-          <div>
-            <label className="label" htmlFor="request-note">Note to them (optional)</label>
-            <input id="request-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Example: Thanks!" maxLength={140} />
-          </div>
-          <div>
-            <label className="label" htmlFor="request-ttl">Link works for</label>
-            <select id="request-ttl" value={ttlHours} onChange={(e) => setTtlHours(e.target.value)}>
-              <option value="1">1 hour</option>
-              <option value="24">1 day</option>
-              <option value="168">7 days</option>
-            </select>
-          </div>
-        </div>
+    <form className="send-form" onSubmit={onSubmit}>
+      <div>
+        <label className="label" htmlFor="request-label">What are you asking for?</label>
+        <input id="request-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Example: The gate code" required maxLength={100} />
       </div>
-      <button>Create request link</button>
+      <div className="send-actions">
+        <MoreOptions>
+          <div className="options-grid">
+            <div>
+              <label className="label" htmlFor="request-note">Note to them (optional)</label>
+              <input id="request-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Example: Thanks!" maxLength={140} />
+            </div>
+            <div>
+              <label className="label" htmlFor="request-ttl">Link works for</label>
+              <select id="request-ttl" value={ttlHours} onChange={(e) => setTtlHours(e.target.value)}>
+                <option value="1">1 hour</option>
+                <option value="24">1 day</option>
+                <option value="168">7 days</option>
+              </select>
+            </div>
+          </div>
+        </MoreOptions>
+        <button className="send-submit">Create request link</button>
+      </div>
       {status ? <p className={`small ${isError ? 'error' : 'muted'}`}>{status}</p> : null}
       {requestUrl ? (
         <div className="output stack">

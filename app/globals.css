@@ -1498,3 +1498,92 @@ button.btn-confirm {
   .menu-button { display: inline-grid; }
   .topbar { padding: 14px 12px; }
 }
+
+/* ---- Send box: tabs and More options (redesign) ---- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.send-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 8px 18px 18px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin: 0 -18px 16px;
+  padding: 0 14px;
+}
+.tab {
+  flex: none;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  margin-bottom: -1px;
+}
+.tab:hover:not(:disabled) { color: var(--text); background: none; transform: none; }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+.send-form { display: flex; flex-direction: column; gap: 14px; }
+.send-form textarea { min-height: 150px; }
+
+.send-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.send-submit { margin-left: auto; }
+
+.more-options {
+  min-height: 44px;
+  padding: 8px 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-weight: 600;
+  width: auto;
+}
+.more-options:hover:not(:disabled) { color: var(--text); background: none; transform: none; }
+.more-options[aria-expanded="true"] span { display: inline-block; transform: rotate(180deg); }
+
+.options-panel {
+  flex-basis: 100%;
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+.send-actions .send-submit { order: 2; }
+.options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+@media (max-width: 640px) {
+  .send-box { padding: 6px 14px 14px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 -14px 14px; padding: 0 6px; }
+  .tab { text-align: center; padding: 10px 4px; }
+  .options-grid { grid-template-columns: 1fr; }
+  .send-submit { width: 100%; margin-left: 0; }
+}

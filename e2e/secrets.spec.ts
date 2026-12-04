@@ -55,9 +55,22 @@ async function submitCreate(page: Page, form: Locator) {
   }
 }
 
+// Optional fields sit under "More options" in each form; open it if it is still folded.
+async function openOptions(page: Page, submitName: string) {
+  const form = page.locator('form', { has: page.getByRole('button', { name: submitName }) });
+  const more = form.getByRole('button', { name: 'More options' });
+  if ((await more.getAttribute('aria-expanded')) === 'false') await more.click();
+}
+
+async function askForOne(page: Page) {
+  const tab = page.getByRole('tab', { name: 'Ask for one' });
+  if (await tab.count()) await tab.click();
+}
+
 async function createSecret(page: Page, options: { message: string; title?: string; passphrase?: string }) {
   await page.goto('/');
   await page.getByLabel('Your secret').fill(options.message);
+  if (options.passphrase || options.title) await openOptions(page, 'Create secret link');
   if (options.passphrase) await page.getByLabel('Extra password (optional)').fill(options.passphrase);
   if (options.title) await page.getByLabel('Title (optional)').fill(options.title);
   await submitCreate(page, page.locator('form', { has: page.getByRole('button', { name: 'Create secret link' }) }));
@@ -143,7 +156,9 @@ test('the sender can delete a secret before it is opened', async ({ browser }) =
 test('someone answers a request link, and the answer comes back to the requester only', async ({ browser }) => {
   const requester = await newPerson(browser);
   await requester.page.goto('/');
+  await askForOne(requester.page);
   await requester.page.getByLabel('What are you asking for?').fill('Gate code');
+  await openOptions(requester.page, 'Create request link');
   await requester.page.getByLabel('Note to them (optional)').fill('Thanks!');
   await requester.page.getByRole('button', { name: 'Create request link' }).click();
   const requestCode = requester.page.locator('form', { has: requester.page.getByRole('button', { name: 'Create request link' }) }).locator('.code');
@@ -180,6 +195,7 @@ test('someone answers a request link, and the answer comes back to the requester
 test('a request link cut short before the # is refused', async ({ browser }) => {
   const requester = await newPerson(browser);
   await requester.page.goto('/');
+  await askForOne(requester.page);
   await requester.page.getByLabel('What are you asking for?').fill('Alarm code');
   await requester.page.getByRole('button', { name: 'Create request link' }).click();
   const requestCode = requester.page.locator('form', { has: requester.page.getByRole('button', { name: 'Create request link' }) }).locator('.code');
