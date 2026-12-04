@@ -1,5 +1,5 @@
-Contact: https://github.com/eleco/cinderpass/issues
+Contact: https://github.com/eleco/cinderpass/security/advisories/new
 Preferred-Languages: en
-Canonical: https://cinderpass.com/.well-known/security.txt
+Canonical: https://www.cinderpass.com/.well-known/security.txt
 Policy: https://github.com/eleco/cinderpass/blob/main/SECURITY.md
-Expires: 2027-01-01T00:00:00.000Z
+Expires: 2027-12-01T00:00:00.000Z

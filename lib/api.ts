@@ -18,8 +18,8 @@ export function logRouteError(route: string, error: unknown) {
 const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/;
 const BASE64URL_RE = /^[A-Za-z0-9_-]*={0,2}$/;
 
-// Max ciphertext size: 64 KB of base64 ≈ 48 KB plaintext — enough for any
-// credential or token, blocks storage-exhaustion abuse.
+// Max ciphertext size: base64 of at most 64 KiB, so about 64 KB of plaintext (minus the
+// 16-byte GCM tag): enough for any credential or token, and bounds storage abuse.
 const MAX_CIPHERTEXT_B64_LENGTH = 87382; // ceil(65536 * 4/3)
 
 // AES-GCM IV must be exactly 12 bytes → 16 base64 chars (with padding).

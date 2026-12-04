@@ -60,7 +60,7 @@ export default function SecurePasswordSharingPage() {
         },
         {
           q: 'Is there a size limit on what I can share?',
-          a: 'Secrets are capped at 48 KB of plaintext. This covers any password, API key, certificate, or private key.',
+          a: 'Secrets are capped at about 64 KB of text. This covers any password, API key, certificate, or private key.',
         },
         {
           q: 'How long does the link stay active?',

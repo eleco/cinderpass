@@ -12,7 +12,6 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "lint": "next lint",
     "check:live": "node scripts/check-live.mts"
   },
   "dependencies": {

@@ -55,3 +55,16 @@ describe('validateCiphertextPayload', () => {
     expect(validateCiphertextPayload(base64url, VALID_IV)).toBeNull();
   });
 });
+
+describe('ciphertext size limit', () => {
+  const iv = Buffer.alloc(12).toString('base64');
+  const ciphertextOf = (bytes: number) => Buffer.alloc(bytes, 1).toString('base64');
+
+  it('accepts a ciphertext just under 64 KiB, so about 64 KB of text (the docs promise this)', () => {
+    expect(validateCiphertextPayload(ciphertextOf(65_535), iv)).toBeNull();
+  });
+
+  it('rejects a 64 KiB ciphertext', () => {
+    expect(validateCiphertextPayload(ciphertextOf(65_536), iv)).toBe('ciphertext exceeds maximum allowed size');
+  });
+});

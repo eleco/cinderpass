@@ -20,8 +20,9 @@ const steps = [
           nothing readable to hand over.
         </p>
         <p>
-          New passphrase-protected links use PBKDF2-SHA256 (600,000 iterations and a random salt)
-          to encrypt the random key with AES-GCM. The passphrase is not sent to the server.
+          With a passphrase, the key in the link is also masked with a value derived from the
+          passphrase (PBKDF2-SHA256, 600,000 iterations and a random salt), so the link alone
+          cannot decrypt the message. The passphrase itself is never sent to the server.
         </p>
       </>
     ),
@@ -44,8 +45,8 @@ const steps = [
           one on the server, one only in the URL.
         </p>
         <p>
-          A destroy token is also generated. Keep it if you need to burn the link before the
-          recipient opens it — for example, if you sent it to the wrong address.
+          While the page stays open after you create the link, a Delete button can burn it before
+          the recipient opens it — for example, if you sent it to the wrong person.
         </p>
       </>
     ),

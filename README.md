@@ -1,8 +1,10 @@
 # Cinderpass
 
-**Burn-after-read secret sharing for engineering and ops teams.**
+**Send a secret that disappears after it is read.**
 
-Cinderpass gives teams a clean way to pass API keys, recovery codes, and one-off credentials without leaving plaintext in Slack threads, email chains, or ticket comments. Secrets are encrypted in the browser before they reach the server. The server never sees the plaintext or the raw decryption key.
+Cinderpass is for handing over a door code, a Wi-Fi password, an API key or a recovery code without
+leaving it in a chat thread, an inbox or a ticket. Secrets are encrypted in the browser before they
+reach the server. The server never sees the plaintext or the decryption key.
 
 ---
 
@@ -11,7 +13,7 @@ Cinderpass gives teams a clean way to pass API keys, recovery codes, and one-off
 1. **Encrypt in the browser** — the secret is encrypted with AES-256-GCM before it leaves the sender's device.
 2. **Key stays in the URL** — the decryption key fragment is appended after `#` in the share link. Browsers do not send URL fragments to servers, so Cinderpass cannot decrypt the secret.
 3. **One read, then gone** — the first successful retrieval atomically deletes the encrypted payload and sensitive metadata from storage before returning the ciphertext to one recipient. Concurrent requests are serialized; only one wins.
-4. **Passphrase layer** — new protected links wrap the random AES key with AES-256-GCM using a separately salted PBKDF2-SHA256 key (600,000 iterations). The browser authenticates the wrapped key before retrieval. The server independently locks a secret after five failed verification attempts, without consuming it.
+4. **Passphrase layer** — with a passphrase, the key in the link is masked with a value derived from the passphrase (PBKDF2-SHA256, 600,000 iterations, then HKDF). The mask is deliberately unauthenticated, so the link alone gives no way to test guesses offline. The server checks a separately derived verifier and locks the secret after five failed attempts, without consuming it.
 
 ---
 
@@ -21,7 +23,7 @@ Cinderpass gives teams a clean way to pass API keys, recovery codes, and one-off
 - Request flow — ask someone to submit a secret through a dedicated page
 - Optional passphrase protection with server-side brute-force lockout
 - Manual destroy — burn a secret you created before anyone opens it
-- Per-instance rate limiting on direct creation, request creation, and retrieval metadata endpoints
+- Per-client rate limiting on every API endpoint
 - Expired payloads and requests are deleted automatically by Redis key expiry; no cron job
 - Build provenance — footer badge links to the exact deployed commit
 - Collapsible security model explainer on the reveal page
@@ -34,14 +36,14 @@ Cinderpass gives teams a clean way to pass API keys, recovery codes, and one-off
 |---|---|
 | Encryption | AES-256-GCM, performed in the browser via Web Crypto API |
 | Key storage | URL fragment only — never sent to the server |
-| Passphrase | Versioned PBKDF2-SHA256, 600k iterations for new key wrapping and independent verifier proofs; five failed server checks lock the secret |
+| Passphrase | Versioned PBKDF2-SHA256 (600k iterations) + HKDF into an unauthenticated key mask and an independent verifier; five failed server checks lock the secret |
 | Burn mechanism | One atomic Redis script per retrieval — verification, attempts, and deletion are serialized |
-| Transport | HTTPS enforced via HSTS header |
-| Headers | CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy |
-| Input validation | Ciphertext and IV validated for base64 format, IV length (12 bytes), and max size (64 KB) |
-| Rate limiting | Per-instance/IP sliding window on direct create, request create, and metadata GET; not a global abuse limit |
+| Transport | HTTPS only: Cloudflare redirects HTTP, and the HSTS header pins browsers to HTTPS |
+| Headers | CSP (`connect-src 'self'`: no third-party scripts, trackers or analytics), HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy |
+| Input validation | Ciphertext and IV validated for base64 format, IV length (12 bytes), and max size (64 KB ciphertext); ids and tokens restricted to base64url |
+| Rate limiting | Per endpoint and client IP (10–30 requests a minute) with Cloudflare's rate-limiting binding; approximate, not a hard abuse limit |
 
-The server stores ciphertext, IV, metadata, expiry, and a derived passphrase verifier. It cannot reconstruct the plaintext without the key fragment, which it never receives.
+The server stores ciphertext, IV, title, expiry, and hashes of the destroy token and passphrase verifier. It cannot reconstruct the plaintext without the key fragment, which it never receives.
 
 ---
 
@@ -64,7 +66,7 @@ New protected links store a random 16-byte salt on the server as `v2.<base64-sal
 browser derives a master secret with PBKDF2-SHA256 (600,000 iterations) and expands it with
 HKDF-SHA256 (empty salt) into two independent 32-byte values:
 
-- `cinderpass:verifier:v2` → the verifier sent to the server and compared in constant time;
+- `cinderpass:verifier:v2` → the verifier sent to the server, which stores and compares only its SHA-256 hash;
 - `cinderpass:key-mask:v2` → a mask that never leaves the browser.
 
 The fragment is `v2.<base64(key XOR mask)>`. It carries no authentication tag, so every
@@ -84,18 +86,6 @@ Offline guessing requires both the link and a copy of the stored data (salt and 
 Browser encryption protects stored data, not against a compromised server serving malicious
 JavaScript or a compromised recipient device.
 
-The integration suite runs the storage scripts against a real Redis behind Upstash's REST
-protocol. It flushes that database, requires a localhost URL, and is skipped when
-`TEST_REDIS_URL` is unset:
-
-```bash
-docker network create cp-test
-docker run -d --rm --name cp-redis --network cp-test redis:7-alpine
-docker run -d --rm --name cp-srh --network cp-test -p 8079:80 -e SRH_MODE=env \
-  -e SRH_TOKEN=test-token -e SRH_CONNECTION_STRING=redis://cp-redis:6379 hiett/serverless-redis-http
-TEST_REDIS_URL=http://localhost:8079 npm test
-```
-
 ## Local setup
 
 The site is a static Next.js export; the API is a Cloudflare Worker (`worker/`). Run both:
@@ -108,23 +98,53 @@ npm run dev                      # next dev on http://localhost:3000, proxies /a
 ```
 
 `npm run preview` builds the production site and serves it exactly as Cloudflare will
-(static files, `_headers` and the Worker) with `wrangler dev`.
-With the preview running, `PREVIEW_URL=http://localhost:8787 npx vitest run __tests__/e2e`
-drives every flow end to end (create, passphrase, destroy, request, rate limit), including the
-client-side encryption. It uses whatever database `.dev.vars` points at, and opens or
-destroys everything it creates. Point it at a deployed URL to check production after a deploy.
+(static files, `_headers` and the Worker) with `wrangler dev` on http://localhost:8787. Set
+`APP_URL=http://localhost:8787` for it, so share links point at the preview.
 
-For local development without an Upstash account, run the two containers from the test section
-and use `KV_REST_API_URL=http://localhost:8079` with `KV_REST_API_TOKEN=test-token`.
+For local development without an Upstash account, run the two containers from the Testing
+section and put `KV_REST_API_URL=http://localhost:8079` and `KV_REST_API_TOKEN=test-token` in
+`.dev.vars`.
 
 Environment variables:
 
-| Variable | Description |
-|---|---|
-| `KV_REST_API_URL` | Upstash Redis REST URL (`UPSTASH_REDIS_REST_URL` also works) |
-| `KV_REST_API_TOKEN` | Upstash Redis REST token (`UPSTASH_REDIS_REST_TOKEN` also works) |
-| `APP_URL` | Canonical public base URL. Needed at **build** time (metadata, sitemap; the build fails without it) and at runtime (share links; set in `wrangler.jsonc`) |
-| `NEXT_PUBLIC_APP_URL` | Optional public base URL fallback; kept for client-visible configuration compatibility |
+| Variable | Where | Description |
+|---|---|---|
+| `KV_REST_API_URL` | Worker secret; `.dev.vars` locally | Upstash Redis REST URL (`UPSTASH_REDIS_REST_URL` also works) |
+| `KV_REST_API_TOKEN` | Worker secret; `.dev.vars` locally | Upstash Redis REST token (`UPSTASH_REDIS_REST_TOKEN` also works) |
+| `APP_URL` | Build environment, and `vars` in `wrangler.jsonc` | Canonical public base URL. At build time it sets metadata, canonical links and the sitemap (production builds fail without it); at runtime it builds share links. `NEXT_PUBLIC_APP_URL` is accepted as an older alias |
+
+---
+
+## Testing
+
+```bash
+npm test             # unit and component tests (also run by every build)
+npm run typecheck    # TypeScript, including the Worker and scripts
+```
+
+The integration suite runs the storage scripts against a real Redis behind Upstash's REST
+protocol. It flushes that database, requires a localhost URL, and is skipped when
+`TEST_REDIS_URL` is unset:
+
+```bash
+docker network create cp-test
+docker run -d --rm --name cp-redis --network cp-test redis:7-alpine
+docker run -d --rm --name cp-srh --network cp-test -p 8079:80 -e SRH_MODE=env \
+  -e SRH_TOKEN=test-token -e SRH_CONNECTION_STRING=redis://cp-redis:6379 hiett/serverless-redis-http
+TEST_REDIS_URL=http://localhost:8079 npm test
+```
+
+The end-to-end suite drives every flow (create, passphrase, destroy, request, rate limit) against
+a running site, including the client-side encryption. It uses that site's database, and opens or
+destroys everything it creates. It is skipped unless `PREVIEW_URL` is set:
+
+```bash
+PREVIEW_URL=http://localhost:8787 npx vitest run __tests__/e2e        # against npm run preview
+PREVIEW_URL=https://www.cinderpass.com npx vitest run __tests__/e2e   # against production
+```
+
+`npm run check:live` checks the live site's redirects, HTTPS, headers, Worker routes and deployed
+commit (see Deploy).
 
 ---
 
@@ -157,21 +177,23 @@ zone settings are not managed by Wrangler; they live in the Cloudflare dashboard
 2. `npx wrangler login`, then `npx wrangler secret put KV_REST_API_URL` and
    `npx wrangler secret put KV_REST_API_TOKEN` (or pass them with `wrangler deploy --secrets-file`).
 
-Each deploy, from a clean checkout (for example `git worktree add --detach`) so Git-ignored
-local `.env*` files cannot change the build:
+Each deploy, from a clean checkout so Git-ignored local `.env*` files cannot change the build:
 
 ```bash
+git worktree add --detach ../cinderpass-deploy main && cd ../cinderpass-deploy
+npm ci
 APP_URL=https://www.cinderpass.com npm run deploy
+cd - && git worktree remove ../cinderpass-deploy
 ```
 
-After deploying, run `npm run check:live` and, for the full flows,
-`PREVIEW_URL=https://www.cinderpass.com npx vitest run __tests__/e2e`.
+After deploying, run `npm run check:live` and, for the full flows, the end-to-end suite against
+production (see Testing).
 
 The build bakes in the commit SHA (from `git rev-parse HEAD`, or `GITHUB_SHA` /
 `WORKERS_CI_COMMIT_SHA` in CI), shown in the footer and at `/api/version`. With Cloudflare
-Workers Builds (Git integration),
-set the build command to `npm run build`, the deploy command to `npx wrangler deploy`, and
-`APP_URL` as a build variable. There are no migrations or scheduled jobs.
+Workers Builds (Git integration), set the build command to `npm run build`, the deploy command to
+`npx wrangler deploy`, and `APP_URL` as a build variable. There are no migrations or scheduled
+jobs.
 
 Rate limits use Cloudflare's rate-limiting binding (`ratelimits` in `wrangler.jsonc`), keyed per
 endpoint and client IP from `CF-Connecting-IP`, which Cloudflare sets at its edge; other forwarding
@@ -187,12 +209,15 @@ rate-limiting rule on `/api/` in the Cloudflare dashboard, which blocks before t
 |---|---|---|
 | `POST` | `/api/secrets` | Create a secret, returns share URL and destroy token |
 | `POST` | `/api/secrets/:id/destroy` | Destroy a secret using its destroy token |
-| `GET` | `/api/retrieve/:id` | Fetch metadata (passphrase required, label) without burning |
+| `GET` | `/api/retrieve/:id` | Fetch metadata (passphrase required, salt, title) without burning |
 | `POST` | `/api/retrieve/:id` | Burn and retrieve ciphertext |
 | `POST` | `/api/requests` | Create a secret request page |
 | `GET` | `/api/requests/:token` | Request label, note, expiry and state (used by the request page) |
 | `POST` | `/api/requests/:token/submit` | Submit a secret in response to a request |
 | `GET` | `/api/version` | Returns deployed commit SHA and build time |
+
+Ids and tokens must be base64url (otherwise 404). Errors are JSON `{ "error": "…" }`; rate-limited
+calls return 429.
 
 ---
 

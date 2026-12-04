@@ -19,11 +19,11 @@ const sections = [
       },
       {
         q: 'Can I open the link myself to check it worked?',
-        a: 'No. The first successful retrieval burns the secret. If you open your own link, the recipient will get an "already opened" error. Use the label field to annotate what the secret is so you don\'t need to verify it yourself.',
+        a: 'No. The first successful retrieval burns the secret. If you open your own link, the recipient will get an "already opened" error. Give it a title (shown before it is opened) so you don\'t need to check it yourself.',
       },
       {
-        q: 'What is the difference between Direct share and Inbound request?',
-        a: 'Direct share is for when you already have the secret and want to send it. You encrypt it, generate a link, and send that link to the recipient. Inbound request is for when you need someone to send you a secret — you generate a request page, share that URL, and the other person submits the secret through it. You then receive a reveal link to open.',
+        q: 'What is the difference between sending a secret and asking for one?',
+        a: 'Send a secret is for when you already have the secret and want to send it. You encrypt it, generate a link, and send that link to the recipient. Ask for a secret is for when you need someone to send you a secret — you generate a request page, share that URL, and the other person submits the secret through it. You then receive a reveal link to open.',
       },
       {
         q: 'What does the passphrase do and when should I use it?',
@@ -31,15 +31,15 @@ const sections = [
       },
       {
         q: 'What if the link expires before the recipient opens it?',
-        a: 'The link becomes invalid and the secret is permanently inaccessible. You\'ll need to create a new one. Choose a longer TTL (up to 7 days) if the recipient may not open it immediately.',
+        a: 'The link becomes invalid and the secret is permanently inaccessible. You\'ll need to create a new one. Choose a longer expiry (up to 7 days) if the recipient may not open it immediately.',
       },
       {
         q: 'Can I cancel a secret after sending it?',
-        a: 'Yes. When you create a secret, a Destroy button appears next to the share link. If retrieval has not already won, clicking it clears the encrypted contents from the live database and invalidates the link. Provider backups have separate retention policies.',
+        a: 'Yes. When you create a secret, a Delete message button appears next to the share link while the page stays open. If retrieval has not already won, clicking it clears the encrypted contents from the live database and invalidates the link. Provider backups have separate retention policies.',
       },
       {
         q: 'Is there a size limit for secrets?',
-        a: 'Secrets are capped at 48 KB of plaintext. This is more than enough for any credential, API key, certificate, or recovery code. Cinderpass is not designed for transferring files.',
+        a: 'Secrets are capped at about 64 KB of text. This is more than enough for any credential, API key, certificate, or recovery code. Cinderpass is not designed for transferring files.',
       },
     ],
   },

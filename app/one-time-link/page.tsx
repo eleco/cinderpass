@@ -34,7 +34,7 @@ export default function OneTimeLinkPage() {
         },
         {
           title: 'Destroy before delivery',
-          body: 'Sent the link to the wrong person? A destroy token is generated with every link. Use it to burn the secret before anyone opens it.',
+          body: 'Sent the link to the wrong person? Keep the page open after creating it, and the Delete button burns the secret before anyone opens it.',
         },
         {
           title: 'Open source and verifiable',

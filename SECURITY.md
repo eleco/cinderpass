@@ -14,13 +14,13 @@ Include as much detail as possible:
 - Potential impact
 - Suggested fix if you have one
 
-You will receive a response within 72 hours. If the report is confirmed, a fix will be prioritised and you will be credited in the changelog unless you prefer to remain anonymous.
+You will receive a response within 72 hours. If the report is confirmed, a fix will be prioritised and you will be credited in the advisory unless you prefer to remain anonymous.
 
 ## Scope
 
 The following are in scope:
 
-- `cinderpass.com` and all subdomains
+- `cinderpass.com`, `www.cinderpass.com` and all other subdomains
 - The Cinderpass web application (this repository)
 - The API endpoints under `/api/`
 

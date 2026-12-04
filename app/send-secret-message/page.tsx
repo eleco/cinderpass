@@ -64,7 +64,7 @@ export default function SendSecretMessagePage() {
         },
         {
           q: 'Is there a character limit?',
-          a: 'Messages are capped at 48 KB of plaintext — roughly 48,000 characters. This is sufficient for any note, token, key, or block of text.',
+          a: 'Messages are capped at about 64 KB of text — roughly 64,000 characters of English, fewer for scripts that use more bytes per character. This is sufficient for any note, token, key, or block of text.',
         },
       ]}
     />
