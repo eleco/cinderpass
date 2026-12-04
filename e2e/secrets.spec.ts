@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 // Each person gets their own browser context: separate cookies, storage and history, like a
 // different device. The sender's network traffic is recorded to check the core promises:
@@ -40,12 +40,27 @@ test.afterEach(async () => {
   }
 });
 
+// The suite creates more secrets than the site allows from one address in a minute (10). When
+// the site says to slow down, wait and press the button again, as a person would.
+async function submitCreate(page: Page, form: Locator) {
+  for (let attempt = 0; ; attempt++) {
+    await form.getByRole('button', { name: 'Create secret link' }).click();
+    const outcome = await Promise.race([
+      form.locator('.output .code').waitFor({ timeout: 30_000 }).then(() => 'created', () => 'timeout'),
+      form.getByText('Too many requests. Please slow down.').waitFor({ timeout: 30_000 }).then(() => 'limited', () => 'timeout'),
+    ]);
+    if (outcome === 'created') return;
+    if (outcome !== 'limited' || attempt >= 4) throw new Error(`Could not create the link (${outcome})`);
+    await page.waitForTimeout(15_000);
+  }
+}
+
 async function createSecret(page: Page, options: { message: string; title?: string; passphrase?: string }) {
   await page.goto('/');
   await page.getByLabel('Your secret').fill(options.message);
   if (options.passphrase) await page.getByLabel('Extra password (optional)').fill(options.passphrase);
   if (options.title) await page.getByLabel('Title (optional)').fill(options.title);
-  await page.getByRole('button', { name: 'Create secret link' }).click();
+  await submitCreate(page, page.locator('form', { has: page.getByRole('button', { name: 'Create secret link' }) }));
   const link = page.locator('form', { has: page.getByRole('button', { name: 'Copy link' }) }).locator('.code');
   await expect(link).toContainText('/secret/');
   return (await link.textContent())!.trim();
@@ -244,7 +259,7 @@ test('a generated password is sent as a one-time link and arrives intact', async
 
   await sender.page.getByRole('button', { name: /Send it as a one-time link/ }).click();
   await expect(sender.page.getByLabel('Your secret')).toHaveValue(password);
-  await sender.page.getByRole('button', { name: 'Create secret link' }).click();
+  await submitCreate(sender.page, sender.page.locator('#send'));
   const code = sender.page.locator('#send .output .code');
   await expect(code).toContainText('/secret/');
   const link = (await code.textContent())!.trim();
@@ -264,7 +279,7 @@ for (const path of ['/share-door-code', '/share-wifi-password', '/send-password-
     await expect(box).not.toHaveValue('');
     await box.fill(`${await box.inputValue()}4821`);
     const message = await box.inputValue();
-    await sender.page.getByRole('button', { name: 'Create secret link' }).click();
+    await submitCreate(sender.page, sender.page.locator('#send'));
     const code = sender.page.locator('#send .output .code');
     await expect(code).toContainText('/secret/');
 
@@ -274,3 +289,30 @@ for (const path of ['/share-door-code', '/share-wifi-password', '/send-password-
     await expect(recipient.page.locator('.output .code')).toHaveText(message);
   });
 }
+
+test('five wrong guesses lock a secret, and the sender sees it and can delete another from the list', async ({ browser }) => {
+  const sender = await newPerson(browser);
+  const locked = await createSecret(sender.page, { message: 'never shown', title: 'Alarm', passphrase: 'right one' });
+  await createSecret(sender.page, { message: 'sent by mistake', title: 'Wrong person' });
+
+  const guesser = await newPerson(browser);
+  await guesser.page.goto(locked);
+  const passphrase = guesser.page.getByLabel('Enter the password they gave you');
+  for (let left = 4; left >= 0; left--) {
+    await passphrase.fill(`guess ${left}`);
+    await reveal(guesser.page);
+    await expect(guesser.page.getByText(left ? `Incorrect passphrase. ${left} attempt${left === 1 ? '' : 's'} remaining.` : 'Incorrect passphrase. This secret is now locked.')).toBeVisible();
+  }
+
+  await sender.page.reload();
+  const alarm = sender.page.getByTestId('outbox-secret').filter({ hasText: 'Alarm' });
+  await expect(alarm).toContainText('Locked after 5 wrong passphrases');
+
+  // Delete the other one from the list; its link then no longer works.
+  const mistake = sender.page.getByTestId('outbox-secret').filter({ hasText: 'Wrong person' });
+  await mistake.getByRole('button', { name: 'Delete' }).click();
+  await expect(mistake).toContainText('Deleted by you');
+  await alarm.getByRole('button', { name: 'Delete' }).click();
+  await expect(alarm).toContainText('Deleted by you');
+  expectNeverSent(sender.traffic, 'sent by mistake', 'the plaintext');
+});

@@ -12,7 +12,8 @@ export default defineConfig({
   testDir: './e2e',
   // Serial: the flows share per-IP rate limits, and passphrase derivation is CPU-heavy.
   workers: 1,
-  timeout: 60_000,
+  // Generous: a test may wait out the per-minute rate limit (see submitCreate in the spec).
+  timeout: 150_000,
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? 'line' : 'list',
   use: {

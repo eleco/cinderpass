@@ -13,7 +13,8 @@ if (redisUrl) {
 
 import { getRedis } from '@/lib/redis';
 import {
-  createRequest, createSecret, destroySecret, getRequest, getSecretMetadata, revealSecret, submitToRequest,
+  createRequest, createSecret, destroySecret, getRequest, getSecretMetadata, requestForOwner, revealSecret,
+  secretStatus, submitSealedAnswer, submitToRequest,
 } from '@/lib/store';
 import { retrieve, secrets } from '../mocks/routes';
 
@@ -141,5 +142,82 @@ describe.skipIf(!redisUrl)('Redis store', () => {
     expect(first.status).toBe(200);
     expect(await first.json()).toMatchObject({ ciphertext: secret().ciphertext, iv: secret().iv, note: null });
     expect((await post()).status).toBe(410);
+  });
+  // ── Read receipts ──────────────────────────────────────────────────────────────────
+
+  it('tells the sender when a secret was opened, and only the sender', async () => {
+    const id = await createSecret(secret(), DESTROY_TOKEN);
+    expect(await secretStatus(id, DESTROY_TOKEN)).toMatchObject({ state: 'waiting', attempts: 0 });
+    expect(await secretStatus(id, 'cd'.repeat(32))).toEqual({ state: 'forbidden' });
+
+    const before = Date.now();
+    await revealSecret(id, null);
+    const status = await secretStatus(id, DESTROY_TOKEN);
+    expect(status.state).toBe('opened');
+    expect((status as { at: number }).at).toBeGreaterThanOrEqual(before);
+    // The receipt holds no payload.
+    expect(await getRedis().hgetall(`secret:${id}:receipt`)).not.toHaveProperty('ciphertext');
+    expect(await secretStatus('unknown', DESTROY_TOKEN)).toEqual({ state: 'unknown' });
+  });
+
+  it('reports wrong passphrase tries, then the lock', async () => {
+    const id = await createSecret(protectedSecret(), DESTROY_TOKEN);
+    await revealSecret(id, WRONG);
+    await revealSecret(id, WRONG);
+    expect(await secretStatus(id, DESTROY_TOKEN)).toMatchObject({ state: 'waiting', attempts: 2 });
+    for (let i = 0; i < 3; i++) await revealSecret(id, WRONG);
+    expect(await secretStatus(id, DESTROY_TOKEN)).toEqual({ state: 'locked', attempts: 5 });
+  });
+
+  it('reports a deleted secret and an expired one', async () => {
+    const deleted = await createSecret(secret(), DESTROY_TOKEN);
+    await destroySecret(deleted, DESTROY_TOKEN);
+    expect(await secretStatus(deleted, DESTROY_TOKEN)).toMatchObject({ state: 'destroyed' });
+
+    const expiring = await createSecret(secret({ expiresAt: new Date(Date.now() + 300) }), DESTROY_TOKEN);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(await secretStatus(expiring, DESTROY_TOKEN)).toMatchObject({ state: 'expired' });
+    // The receipt outlives the secret.
+    expect(await getRedis().pttl(`secret:${expiring}:receipt`)).toBeGreaterThan(6 * 24 * 3600_000);
+  });
+
+  // ── Sealed requests ────────────────────────────────────────────────────────────────
+
+  const OWNER = 'o'.repeat(43);
+  const answer = { ciphertext: Buffer.from('sealed answer').toString('base64'), iv: Buffer.alloc(12).toString('base64'), epk: `B${'A'.repeat(85)}A=` };
+
+  it('stores one sealed answer and hands it to the owner once', async () => {
+    const token = await createRequest({ label: 'Gate code', note: null, expiresAt: new Date(Date.now() + 3600_000), ownerToken: OWNER });
+    expect(await getRequest(token)).toMatchObject({ state: 'open', sealed: true });
+    expect(await requestForOwner(token, OWNER, false)).toMatchObject({ state: 'waiting' });
+    expect(await requestForOwner(token, OWNER, true)).toMatchObject({ state: 'waiting' });
+
+    expect(await submitSealedAnswer(token, answer)).toBe('submitted');
+    expect(await submitSealedAnswer(token, answer)).toBe('closed');
+    expect(await getRequest(token)).toMatchObject({ state: 'used' });
+    // The answer waits up to 7 days, even past the request link's own expiry.
+    expect(await getRedis().pttl(`request:${token}`)).toBeGreaterThan(6 * 24 * 3600_000);
+
+    expect(await requestForOwner(token, 'x'.repeat(43), true)).toEqual({ state: 'forbidden' });
+    expect(await requestForOwner(token, OWNER, false)).toMatchObject({ state: 'answered' });
+    expect(await requestForOwner(token, OWNER, true)).toEqual({ state: 'opened', answer });
+    expect(await getRedis().exists(`request:${token}`)).toBe(0);
+    expect(await requestForOwner(token, OWNER, true)).toEqual({ state: 'closed', reason: 'opened' });
+  });
+
+  it('keeps the two request flows apart', async () => {
+    const expiresAt = new Date(Date.now() + 3600_000);
+    const sealed = await createRequest({ label: 'a', note: null, expiresAt, ownerToken: OWNER });
+    expect(await submitToRequest(sealed, { ...secret(), note: null })).toEqual({ state: 'sealed' });
+    const plain = await createRequest({ label: 'b', note: null, expiresAt });
+    expect(await submitSealedAnswer(plain, answer)).toBe('not_sealed');
+    expect(await submitSealedAnswer('unknown', answer)).toBe('missing');
+  });
+
+  it('refuses answers after the request expires', async () => {
+    const token = await createRequest({ label: 'a', note: null, expiresAt: new Date(Date.now() + 300), ownerToken: OWNER });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(await submitSealedAnswer(token, answer)).toBe('closed');
+    expect(await requestForOwner(token, OWNER, false)).toEqual({ state: 'closed', reason: 'expired' });
   });
 });
