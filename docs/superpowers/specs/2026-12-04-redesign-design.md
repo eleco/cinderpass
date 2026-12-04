@@ -109,6 +109,14 @@ people to it.
 - **Mobile checks:** screenshots at 390px of every page; no horizontal scroll; tap targets at least
   44px high.
 
+## Contrast (checked while building, WCAG AA)
+
+Light: text/bg 14.5, muted/bg 5.4, muted/surface 5.9, button text 15.9, accent text `#c93d30` on bg 4.6
+(the mockup's `#e5483b` measured 3.6, so text uses the deeper ember; the logo keeps its gradient),
+accent-ink `#b8362b` 5.3, danger 5.8, success 5.3.
+Dark: text/bg 16.0, muted/bg 8.4, muted/surface 7.6, accent/bg 7.8; the ember button carries dark ink
+text `#12151f` (4.6–7.1 across the gradient) instead of white (2.6–4.0).
+
 ## Testing
 
 - The 13 browser tests and 167 unit tests must pass unchanged in intent. Locators that depend on

@@ -4,24 +4,27 @@
   html, body { margin: 0; width: 1200px; height: 630px; }
   body {
     font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
-    color: #182033; box-sizing: border-box; padding: 72px 80px;
-    background:
-      radial-gradient(circle at 12% 18%, rgba(255, 107, 61, 0.30), transparent 34%),
-      radial-gradient(circle at 88% 22%, rgba(23, 190, 187, 0.28), transparent 30%),
-      radial-gradient(circle at 70% 95%, rgba(255, 207, 90, 0.35), transparent 32%),
-      #f9f1e4;
+    color: #1b2233; box-sizing: border-box; padding: 76px 88px;
+    background: radial-gradient(ellipse at 85% 0%, rgba(255, 122, 69, 0.16), transparent 55%), #f7f4ee;
     display: flex; flex-direction: column; justify-content: space-between;
   }
-  .badge { display: inline-block; background: #ff6b3d; color: #fff; font-weight: 800;
-    font-size: 34px; letter-spacing: -0.5px; padding: 14px 28px; border-radius: 999px; }
-  h1 { font-size: 76px; line-height: 1.04; letter-spacing: -2.5px; margin: 0; max-width: 1060px; color: #1b2559; }
-  .card { display: flex; gap: 18px; align-items: center; font-size: 30px; color: #3a4258; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: #17bebb; }
-  .link { font-family: "SF Mono", Menlo, monospace; font-size: 26px; background: rgba(255,255,255,0.75);
-    border: 2px solid rgba(27,37,89,0.12); border-radius: 18px; padding: 16px 24px; color: #1b2559; align-self: flex-start; }
+  .brand { display: flex; align-items: center; gap: 18px; font-size: 44px; font-weight: 700; letter-spacing: -0.8px; }
+  h1 { font-size: 80px; line-height: 1.04; letter-spacing: -2.8px; margin: 0; max-width: 1000px; }
+  .accent { color: #e5483b; }
+  .trust { display: flex; gap: 36px; font-size: 30px; color: #5d6474; }
+  .trust span::before { content: "·"; margin-right: 36px; color: #e5483b; }
+  .trust span:first-child::before { content: none; }
 </style></head><body>
-  <div><span class="badge">Cinderpass</span></div>
-  <h1>Send a secret.<br>It disappears after it's read.</h1>
-  <div class="link">cinderpass.com/secret/…#🔑</div>
-  <div class="card"><span>Encrypted in your browser</span><span class="dot"></span><span>Opens once</span><span class="dot"></span><span>Free, no account</span></div>
+  <div class="brand">
+    <svg width="64" height="64" viewBox="0 0 24 24">
+      <defs><linearGradient id="f" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#e5483b"/><stop offset=".6" stop-color="#ff7a45"/><stop offset="1" stop-color="#ffb35c"/>
+      </linearGradient></defs>
+      <path fill="url(#f)" d="M12 22.5c-4.6 0-7.8-3.2-7.8-7.6 0-3.7 2.4-6 4.2-8.3.3 1.8 1.2 3.1 2.7 3.7-.1-3.9 1.4-7 3.9-8.8-.3 3.1 1.3 5.2 2.9 7.4 1 1.5 1.9 3.3 1.9 5.9 0 4.4-3.2 7.7-7.8 7.7z"/>
+      <circle cx="12" cy="14.3" r="2.1" fill="#f7f4ee"/><path fill="#f7f4ee" d="M10.9 15.4h2.2l.7 4.2h-3.6z"/>
+    </svg>
+    Cinderpass
+  </div>
+  <h1>Tell someone a secret.<br><span class="accent">Then it's gone.</span></h1>
+  <div class="trust"><span>Encrypted on your device</span><span>Opens once</span><span>Free, no account</span></div>
 </body></html>

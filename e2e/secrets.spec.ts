@@ -354,3 +354,24 @@ test('the theme switch flips the colours and survives a reload without a flash',
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   expect(await theme()).toBe(chosen);
 });
+
+const PHONE_PATHS = [
+  '/', '/faq', '/architecture', '/one-time-secret-alternatives', '/password-generator', '/share-door-code',
+  '/share-wifi-password', '/send-password-to-employee', '/secure-password-sharing', '/one-time-link',
+  '/send-secret-message', '/secret/preview-check', '/request/preview-check',
+];
+
+// Wide content (the comparison table) may scroll inside its own box; the page itself must not.
+test('no page scrolls sideways on phones', async ({ browser }) => {
+  for (const width of [390, 320]) {
+    const context = await browser.newContext({ viewport: { width, height: 800 } });
+    const page = await context.newPage();
+    for (const path of PHONE_PATHS) {
+      await page.goto(path);
+      await page.locator('footer').waitFor();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
+    }
+    await context.close();
+  }
+});

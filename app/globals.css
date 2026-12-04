@@ -11,12 +11,13 @@
   --track: #f2eee7;
   --primary-bg: #1b2233;
   --primary-text: #ffffff;
-  --accent: #e5483b;
+  --accent: #c93d30;
   --accent-strong: #ff7a45;
   --accent-soft: #fbe9e4;
   --accent-ink: #b8362b;
   --success: #1f7a4d;
   --danger: #b8362b;
+  --on-danger: #ffffff;
   --code-bg: #f2eee7;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(27, 34, 51, 0.06);
   --shadow-pop: 0 14px 40px rgba(27, 34, 51, 0.16);
@@ -43,13 +44,14 @@
   --input-border: #2f3548;
   --track: #12151f;
   --primary-bg: linear-gradient(135deg, #ff7a45, #e5483b);
-  --primary-text: #ffffff;
+  --primary-text: #12151f;
   --accent: #ff8a5c;
   --accent-strong: #ff7a45;
   --accent-soft: rgba(255, 122, 69, 0.15);
   --accent-ink: #ff9a70;
   --success: #4cc38a;
   --danger: #ff7b72;
+  --on-danger: #12151f;
   --code-bg: #12151f;
   --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
   --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.5);
@@ -149,7 +151,7 @@ button.secondary {
 
 button.danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
 
 button:disabled {
@@ -256,7 +258,7 @@ button:disabled {
 }
 .passphrase-toggle:hover:not(:disabled) { transform: translateY(-50%); color: var(--text); }
 
-button.btn-confirm { background: var(--danger); color: #fff; }
+button.btn-confirm { background: var(--danger); color: var(--on-danger); }
 
 /* ── Landing pages ── */
 .box-heading {
