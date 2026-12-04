@@ -101,10 +101,15 @@ describe.skipIf(!base)('preview deployment', () => {
   });
 
   it('rate limits secret creation per client', async () => {
-    // Invalid bodies are counted but store nothing.
+    // Invalid bodies are counted but store nothing. Cloudflare's counters are approximate and
+    // sync with a delay, so on a live deployment requests are spread out and blocking only
+    // has to start, not be exact.
     const statuses: number[] = [];
-    for (let i = 0; i < 12 && !statuses.includes(429); i++) statuses.push((await post('/api/secrets', {})).status);
+    for (let i = 0; i < 40 && !statuses.includes(429); i++) {
+      statuses.push((await post('/api/secrets', {})).status);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
     expect(statuses).toContain(429);
     expect(statuses.filter((s) => s !== 429).every((s) => s === 400)).toBe(true);
-  });
+  }, 30_000);
 });
