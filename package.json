@@ -13,7 +13,9 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "check:live": "node scripts/check-live.mts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "postdeploy": "npm run verify:live",
+    "verify:live": "node scripts/check-live.mts \"${APP_URL:?Set APP_URL to the deployed site}\" --wait-for-commit && playwright install chromium && BASE_URL=\"$APP_URL\" playwright test"
   },
   "dependencies": {
     "@upstash/redis": "^1.40.0",

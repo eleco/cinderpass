@@ -2,9 +2,13 @@
 // (README, "Cloudflare dashboard settings"). Run after a deploy or a dashboard change:
 //   npm run check:live                      (checks https://www.cinderpass.com)
 //   npm run check:live -- https://example.org   (a fork's canonical origin)
+//   --wait-for-commit: first wait (up to 2 minutes) until the site reports this checkout's
+//   commit, and fail if it never does. Used after a deploy, so the checks test the new version.
 import { execSync } from 'node:child_process';
 
-const site = new URL(process.argv[2] ?? 'https://www.cinderpass.com');
+const args = process.argv.slice(2);
+const waitForCommit = args.includes('--wait-for-commit');
+const site = new URL(args.find((arg) => !arg.startsWith('--')) || 'https://www.cinderpass.com');
 const apex = site.hostname.replace(/^www\./, '');
 let failures = 0;
 
@@ -27,6 +31,26 @@ async function redirects(name: string, from: string, to: string) {
     check(name, res.status >= 301 && res.status <= 308 && location === to, `${res.status} -> ${location || 'no redirect'}`);
   } catch (error) {
     check(name, false, String(error));
+  }
+}
+
+let local = '';
+try { local = execSync('git rev-parse HEAD').toString().trim(); } catch { /* not a checkout */ }
+
+if (waitForCommit) {
+  if (!local) throw new Error('--wait-for-commit needs a git checkout.');
+  const deadline = Date.now() + 120_000;
+  let served = '';
+  while (Date.now() < deadline) {
+    served = await fetch(new URL('/api/version', site), { cache: 'no-store' })
+      .then((r) => r.json()).then((v: { commit?: string }) => v.commit ?? '').catch(() => '');
+    if (served === local) break;
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+  }
+  check(`site serves this checkout's commit ${local.slice(0, 7)}`, served === local, served ? `serving ${served.slice(0, 7)}` : 'no answer');
+  if (served !== local) {
+    console.log('\nThe new version is not live; skipping the other checks.');
+    process.exit(1);
   }
 }
 
@@ -55,8 +79,6 @@ const meta = await get(new URL('/api/retrieve/check123', site));
 check('API answers (unknown secret -> 404)', meta.status === 404, String(meta.status));
 
 const version = await get(new URL('/api/version', site)).then((r) => r.json()).catch(() => null) as { commit?: string } | null;
-let local = '';
-try { local = execSync('git rev-parse HEAD').toString().trim(); } catch { /* not a checkout */ }
 check('deployed commit reported', Boolean(version?.commit && version.commit !== 'unknown'), version?.commit);
 if (local && version?.commit && version.commit !== local) {
   console.log(`note  deployed commit differs from this checkout (${local.slice(0, 7)})`);

@@ -199,8 +199,12 @@ APP_URL=https://www.cinderpass.com npm run deploy
 cd - && git worktree remove ../cinderpass-deploy
 ```
 
-After deploying, run `npm run check:live` and, for the full flows, the browser tests against
-production: `BASE_URL=https://www.cinderpass.com npm run test:e2e` (see Testing).
+`npm run deploy` then verifies the live site automatically (`postdeploy`, which runs
+`npm run verify:live`): it waits until `/api/version` reports the commit just deployed, runs
+`check:live`, then runs the browser tests against production. If verification fails, the new
+version is already live: roll back with `npx wrangler rollback` (pick the previous version),
+then investigate. `APP_URL=https://www.cinderpass.com npm run verify:live` re-runs the checks
+on their own.
 
 The build bakes in the commit SHA (from `git rev-parse HEAD`, or `GITHUB_SHA` /
 `WORKERS_CI_COMMIT_SHA` in CI), shown in the footer and at `/api/version`. With Cloudflare
