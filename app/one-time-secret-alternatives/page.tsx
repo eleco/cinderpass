@@ -6,11 +6,32 @@ import { SiteFooter } from '@/components/SiteFooter';
 export const metadata = pageMetadata({
   title: 'One-Time Secret Alternatives in 2026',
   description:
-    'Comparing One-Time Secret alternatives: 1time.io, Password Pusher, Yopass, PrivateBin, Bitwarden Send and Cinderpass. Encryption models, features and honest trade-offs.',
+    'Comparing 11 One-Time Secret alternatives: 1time.io, Password Pusher, Yopass, PrivateBin, Bitwarden Send, 1Password, SnapPass, Hemmelig, scrt.link, Doppler Share and Cinderpass. Encryption, features and honest trade-offs.',
   path: '/one-time-secret-alternatives',
 });
 
 const base = getConfiguredBaseUrl();
+
+// true = ✓, false = –, null = the tool's documentation does not say, string = shown as written.
+type Cell = boolean | null | string;
+type Row = { name: string; enc: 'Browser' | 'Server'; holdsKey: boolean; safePass: Cell; request: Cell; destroy: Cell; oss: Cell; highlight?: boolean };
+
+const COMPARISON: Row[] = [
+  { name: 'One-Time Secret', enc: 'Server', holdsKey: true, safePass: false, request: false, destroy: false, oss: true },
+  { name: 'Yopass', enc: 'Browser', holdsKey: false, safePass: false, request: false, destroy: false, oss: true },
+  { name: 'PrivateBin', enc: 'Browser', holdsKey: false, safePass: true, request: false, destroy: true, oss: true },
+  { name: 'Bitwarden Send', enc: 'Browser', holdsKey: false, safePass: true, request: false, destroy: true, oss: true },
+  { name: '1Password sharing', enc: 'Browser', holdsKey: false, safePass: 'Email check instead', request: false, destroy: true, oss: false },
+  { name: '1time.io', enc: 'Browser', holdsKey: false, safePass: true, request: true, destroy: true, oss: true },
+  { name: 'Password Pusher', enc: 'Server', holdsKey: true, safePass: null, request: true, destroy: true, oss: true },
+  { name: 'SnapPass', enc: 'Server', holdsKey: true, safePass: false, request: false, destroy: false, oss: true },
+  { name: 'Hemmelig', enc: 'Browser', holdsKey: false, safePass: null, request: true, destroy: true, oss: 'Source available' },
+  { name: 'scrt.link', enc: 'Browser', holdsKey: false, safePass: null, request: null, destroy: null, oss: true },
+  { name: 'Doppler Share', enc: 'Browser', holdsKey: false, safePass: null, request: false, destroy: null, oss: false },
+  { name: 'Cinderpass', enc: 'Browser', holdsKey: false, safePass: true, request: true, destroy: true, oss: true, highlight: true },
+];
+
+const cell = (value: Cell) => (typeof value === 'string' ? value : value === null ? 'Not documented' : value ? '✓' : '–');
 
 const faqSchema = {
   '@context': 'https://schema.org',
@@ -54,7 +75,7 @@ const faqSchema = {
       name: 'Can I self-host a One-Time Secret alternative?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. Yopass, PrivateBin, 1time.io, Password Pusher and Cinderpass are all open source and self-hostable. PrivateBin is the most widely self-hosted option; 1time.io and Password Pusher ship Docker images. Cinderpass is a static site plus a small Cloudflare Worker and an Upstash Redis database, and deploys to a free Cloudflare account.',
+        text: 'Yes. Yopass, PrivateBin, 1time.io, Password Pusher, SnapPass and Cinderpass are all open source and self-hostable. PrivateBin is the most widely self-hosted option; 1time.io and Password Pusher ship Docker images. Hemmelig can also be self-hosted, but its repository was archived in October 2026 and its licence is source-available rather than open source. Cinderpass is a static site plus a small Cloudflare Worker and an Upstash Redis database, and deploys to a free Cloudflare account.',
       },
     },
   ],
@@ -145,15 +166,7 @@ export default function OTSAlternativesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {[
-                    { name: 'One-Time Secret', enc: 'Server', holdsKey: true, safePass: false, request: false, destroy: false, oss: true },
-                    { name: 'Yopass', enc: 'Browser', holdsKey: false, safePass: false, request: false, destroy: false, oss: true },
-                    { name: 'PrivateBin', enc: 'Browser', holdsKey: false, safePass: true, request: false, destroy: true, oss: true },
-                    { name: 'Bitwarden Send', enc: 'Browser', holdsKey: false, safePass: true, request: false, destroy: true, oss: true },
-                    { name: '1time.io', enc: 'Browser', holdsKey: false, safePass: true, request: true, destroy: true, oss: true },
-                    { name: 'Password Pusher', enc: 'Server', holdsKey: true, safePass: null, request: true, destroy: true, oss: true },
-                    { name: 'Cinderpass', enc: 'Browser', holdsKey: false, safePass: true, request: true, destroy: true, oss: true, highlight: true },
-                  ].map((row: { name: string; enc: string; holdsKey: boolean; safePass: boolean | null; request: boolean; destroy: boolean; oss: boolean; highlight?: boolean }, i) => (
+                  {COMPARISON.map((row, i) => (
                     <tr
                       key={row.name}
                       style={{
@@ -164,17 +177,17 @@ export default function OTSAlternativesPage() {
                       <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.name}</td>
                       <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)', color: row.enc === 'Server' ? 'var(--muted)' : 'var(--success)' }}>{row.enc}</td>
                       <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)', color: row.holdsKey ? 'var(--danger)' : 'var(--success)' }}>{row.holdsKey ? 'Yes' : 'No'}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.safePass === null ? 'Not documented' : row.safePass ? '✓' : '–'}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.request ? '✓' : '–'}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.destroy ? '✓' : '–'}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.oss ? '✓' : '–'}</td>
+                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{cell(row.safePass)}</td>
+                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{cell(row.request)}</td>
+                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{cell(row.destroy)}</td>
+                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{cell(row.oss)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)', lineHeight: 1.5 }}>
-              "Safe passphrase" means a wrong passphrase does not burn the secret. Verified from source code and official documentation in April 2026; 1time.io and Password Pusher checked December 2026.
+              "Safe passphrase" means a wrong passphrase does not burn the secret. "Not documented" means the tool's own documentation does not say. Verified from source code and official documentation in April 2026; 1time.io, Password Pusher, 1Password, SnapPass, Hemmelig, scrt.link and Doppler Share checked December 2026.
             </p>
           </section>
 
@@ -299,6 +312,103 @@ export default function OTSAlternativesPage() {
               </p>
             </div>
 
+            {/* 1Password */}
+            <div style={{ display: 'grid', gap: '0.75rem', paddingLeft: '1rem', borderLeft: '3px solid var(--border)' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>1Password item sharing</h3>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                If you already pay for 1Password, you can share a copy of any item through a link.{' '}
+                <a href="https://support.1password.com/share-items-security/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Its security documentation</a>{' '}
+                says encryption happens on your device and the key travels in the link's fragment, so
+                1Password's servers cannot read the item. The recipient needs no account. You choose when
+                the link expires, can limit it to specific email addresses (the recipient verifies their
+                address with a code), and can delete the link at any time.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                The sender needs a 1Password subscription, there is no way to ask someone to send a secret
+                to you, and the sharing code is not open source.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>
+                <strong style={{ color: 'var(--text)' }}>Best for:</strong> 1Password users sharing a login with someone outside their account.
+              </p>
+            </div>
+
+            {/* SnapPass */}
+            <div style={{ display: 'grid', gap: '0.75rem', paddingLeft: '1rem', borderLeft: '3px solid var(--border)' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>SnapPass</h3>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                SnapPass is a small open-source app (MIT) from Pinterest, written in Python with Redis
+                storage, that companies run internally. Each password gets its own key, which is not stored
+                in Redis but placed in the link. However,{' '}
+                <a href="https://github.com/pinterest/snappass/blob/master/snappass/main.py" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>the source</a>{' '}
+                shows that the server receives the plaintext to encrypt it, and the key is part of the link's
+                path, so the server receives the key again when the link is opened and decrypts there.
+                Someone with access to Redis alone cannot read the passwords; someone controlling the server
+                can.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                There is no passphrase, no way to delete a link before it is opened, and no request flow.
+                Unread passwords expire after two weeks by default.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>
+                <strong style={{ color: 'var(--text)' }}>Best for:</strong> A simple internal tool for a company that trusts its own server and wants minimal code to run.
+              </p>
+            </div>
+
+            {/* Hemmelig */}
+            <div style={{ display: 'grid', gap: '0.75rem', paddingLeft: '1rem', borderLeft: '3px solid var(--border)' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Hemmelig</h3>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                Hemmelig (Norwegian for "secret") encrypts with AES-256-GCM in the browser and keeps the key
+                in the URL fragment. It has a long feature list: view limits, expiry, IP restrictions, a
+                creator delete option, encrypted files for signed-in users, webhooks, a CLI, and secret
+                requests for account holders. With a password set, the server checks a verifier derived from
+                it; its documentation does not say what a wrong password does to the secret.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                Two caveats: the GitHub repository was archived in October 2026 and no longer receives fixes,
+                and the code uses the O'Saasy licence, which forbids running it as a competing hosted
+                service, so it is source-available rather than open source in the usual sense.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>
+                <strong style={{ color: 'var(--text)' }}>Best for:</strong> Teams that want many options and are comfortable self-hosting code that is no longer maintained.
+              </p>
+            </div>
+
+            {/* scrt.link */}
+            <div style={{ display: 'grid', gap: '0.75rem', paddingLeft: '1rem', borderLeft: '3px solid var(--border)' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>scrt.link</h3>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                scrt.link encrypts secrets in the browser before they are sent, and its code is open source
+                (MIT). It handles text and files, offers an optional password, view limits and expiry, and
+                has a CLI and an API. Larger files and API access are part of paid plans. Its documentation
+                does not say whether a wrong password burns the secret or whether a sender can delete a link
+                early.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>
+                <strong style={{ color: 'var(--text)' }}>Best for:</strong> People who want text and file sharing from one polished service with paid plans for heavier use.
+              </p>
+            </div>
+
+            {/* Doppler Share */}
+            <div style={{ display: 'grid', gap: '0.75rem', paddingLeft: '1rem', borderLeft: '3px solid var(--border)' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Doppler Share</h3>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                Doppler Share is a free tool from the secrets-manager company Doppler. Per{' '}
+                <a href="https://docs.doppler.com/docs/share-security" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>its security page</a>,
+                secrets are encrypted with AES-GCM in the browser using a passphrase that travels in the
+                link's fragment; the server only receives a hash of it. A link can expire after 1 to 50
+                views, or after a set time from one day to three months. No account is needed.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                Its documentation does not cover deleting a link early or what a wrong passphrase does, there
+                is no request flow, and we found no public source code. Secrets sent through Doppler's Slack
+                app are encrypted on Doppler's servers instead.
+              </p>
+              <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>
+                <strong style={{ color: 'var(--text)' }}>Best for:</strong> Developers who need a link that several people can open, for longer than a few days.
+              </p>
+            </div>
+
             {/* Cinderpass */}
             <div style={{ display: 'grid', gap: '0.75rem', padding: '1rem', borderRadius: '16px', border: '1px solid rgba(255,107,61,0.25)', background: 'rgba(255,107,61,0.04)' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Cinderpass</h3>
@@ -338,7 +448,8 @@ export default function OTSAlternativesPage() {
               <li><strong>You need to collect a secret from someone, not just send one →</strong> Cinderpass or 1time.io (browser-side), or Password Pusher (server-side)</li>
               <li><strong>You need to send files, or want a CLI or browser extension →</strong> 1time.io</li>
               <li><strong>You need team accounts, audit logs or your own branding →</strong> Password Pusher (paid plans)</li>
-              <li><strong>You are already on Bitwarden →</strong> Bitwarden Send (no extra tool needed)</li>
+              <li><strong>You are already on Bitwarden or 1Password →</strong> Bitwarden Send or 1Password item sharing (no extra tool needed)</li>
+              <li><strong>You need a link several people can open, for weeks →</strong> Doppler Share or 1time.io</li>
               <li><strong>You want to self-host on PHP with no database →</strong> PrivateBin</li>
               <li><strong>You want browser-side encryption, self-hosted, Go stack →</strong> Yopass</li>
               <li><strong>Server-side encryption is acceptable and you want the most battle-tested option →</strong> One-Time Secret</li>

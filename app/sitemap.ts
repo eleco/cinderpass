@@ -14,5 +14,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/one-time-link`, changeFrequency: 'monthly', priority: 0.9 },
     { url: `${base}/send-secret-message`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/one-time-secret-alternatives`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${base}/password-generator`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${base}/share-door-code`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${base}/share-wifi-password`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${base}/send-password-to-employee`, changeFrequency: 'monthly', priority: 0.8 },
   ];
 }

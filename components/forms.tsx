@@ -78,10 +78,12 @@ const EXAMPLES = [
   { label: 'A password', note: 'Login', text: 'Username: \nPassword: ' },
 ];
 
-export function SecretCreateForm() {
-  const [secret, setSecret] = useState('');
+// `initial` pre-fills the form: a use-case page can start from a template, and the password
+// generator hands over the password it made. Nothing is sent until the person submits.
+export function SecretCreateForm({ initial }: { initial?: { text: string; title?: string } } = {}) {
+  const [secret, setSecret] = useState(initial?.text ?? '');
   const [passphrase, setPassphrase] = useState('');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(initial?.title ?? '');
   const [ttlHours, setTtlHours] = useState('24');
   const [resultUrl, setResultUrl] = useState('');
   const [secretId, setSecretId] = useState('');

@@ -8,6 +8,8 @@ export function SiteFooter({ showHome = true }: { showHome?: boolean }) {
       {showHome ? <a href="/" className="version-badge">Home</a> : null}
       <a href="/architecture" className="version-badge">Architecture</a>
       <a href="/faq" className="version-badge">FAQ</a>
+      <a href="/password-generator" className="version-badge">Password generator</a>
+      <a href="/one-time-secret-alternatives" className="version-badge">Compare tools</a>
       <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="version-badge">
         Open source on GitHub ↗
       </a>

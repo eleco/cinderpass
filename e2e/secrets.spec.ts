@@ -185,3 +185,45 @@ test('a pasted secret link shows a branded preview card, without revealing anyth
   expect(image.status()).toBe(200);
   expect(image.headers()['content-type']).toBe('image/jpeg');
 });
+
+test('a generated password is sent as a one-time link and arrives intact', async ({ browser }) => {
+  const sender = await newPerson(browser);
+  await sender.page.goto('/password-generator');
+  const generated = sender.page.getByTestId('generated-password');
+  await expect(generated).toHaveText(/^\S{20}$/);
+  await sender.page.getByLabel('Avoid look-alikes (l, 1, O, 0)').check();
+  await expect(generated).not.toHaveText(/[Il1O0o|]/);
+  const password = (await generated.textContent())!;
+
+  await sender.page.getByRole('button', { name: /Send it as a one-time link/ }).click();
+  await expect(sender.page.getByLabel('Your secret')).toHaveValue(password);
+  await sender.page.getByRole('button', { name: 'Create secret link' }).click();
+  const code = sender.page.locator('#send .output .code');
+  await expect(code).toContainText('/secret/');
+  const link = (await code.textContent())!.trim();
+  expectNeverSent(sender.traffic, password, 'the generated password');
+
+  const recipient = await newPerson(browser);
+  await recipient.page.goto(link);
+  await reveal(recipient.page);
+  await expect(recipient.page.locator('.output .code')).toHaveText(password);
+});
+
+for (const path of ['/share-door-code', '/share-wifi-password', '/send-password-to-employee']) {
+  test(`the form on ${path} starts from a template and sends a working link`, async ({ browser }) => {
+    const sender = await newPerson(browser);
+    await sender.page.goto(path);
+    const box = sender.page.getByLabel('Your secret');
+    await expect(box).not.toHaveValue('');
+    await box.fill(`${await box.inputValue()}4821`);
+    const message = await box.inputValue();
+    await sender.page.getByRole('button', { name: 'Create secret link' }).click();
+    const code = sender.page.locator('#send .output .code');
+    await expect(code).toContainText('/secret/');
+
+    const recipient = await newPerson(browser);
+    await recipient.page.goto((await code.textContent())!.trim());
+    await reveal(recipient.page);
+    await expect(recipient.page.locator('.output .code')).toHaveText(message);
+  });
+}

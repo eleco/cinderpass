@@ -1,6 +1,20 @@
+import type { ReactNode } from 'react';
 import { JsonLd } from '@/components/JsonLd';
 import { getConfiguredBaseUrl } from '@/lib/utils';
 import { SiteFooter } from '@/components/SiteFooter';
+import { SecretCreateForm } from '@/components/forms';
+
+// Cross-links at the foot of every landing page, so readers (and search engines) find the others.
+const RELATED = [
+  { slug: 'share-door-code', label: 'Share a door or lockbox code' },
+  { slug: 'share-wifi-password', label: 'Share a Wi-Fi password' },
+  { slug: 'send-password-to-employee', label: 'Send a password to a new employee' },
+  { slug: 'password-generator', label: 'Password generator' },
+  { slug: 'secure-password-sharing', label: 'Secure password sharing' },
+  { slug: 'one-time-link', label: 'One-time links' },
+  { slug: 'send-secret-message', label: 'Send a secret message' },
+  { slug: 'one-time-secret-alternatives', label: 'One-Time Secret alternatives' },
+];
 
 type Faq = { q: string; a: string };
 type Feature = { title: string; body: string };
@@ -14,6 +28,9 @@ export function LandingPage({
   ctaHref = '/',
   ctaLabel = 'Try it free — no account needed',
   slug,
+  form,
+  bottomLine = 'Ready to stop sharing passwords over Slack?',
+  children,
 }: {
   title: string;
   subtitle: string;
@@ -23,6 +40,11 @@ export function LandingPage({
   ctaHref?: string;
   ctaLabel?: string;
   slug: string;
+  /** Shows the create form on the page, pre-filled with this template. */
+  form?: { heading: string; text: string; title?: string };
+  bottomLine?: string;
+  /** A tool shown under the intro, in place of the form (e.g. the password generator). */
+  children?: ReactNode;
 }) {
   const base = getConfiguredBaseUrl();
 
@@ -50,8 +72,19 @@ export function LandingPage({
           <p className="eyebrow">{subtitle}</p>
           <h1 className="landing-h1">{title}</h1>
           <p className="landing-intro">{intro}</p>
-          <a href={ctaHref} className="landing-cta">{ctaLabel} →</a>
+          {form || children ? null : <a href={ctaHref} className="landing-cta">{ctaLabel} →</a>}
         </section>
+
+        {form ? (
+          <section className="card form-card form-card-warm" id="send">
+            <div className="card-header">
+              <div className="card-accent">Try it now</div>
+              <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{form.heading}</h2>
+            </div>
+            <SecretCreateForm initial={{ text: form.text, title: form.title }} />
+          </section>
+        ) : null}
+        {children}
 
         {/* Features */}
         <section className="landing-features">
@@ -78,9 +111,15 @@ export function LandingPage({
 
         {/* Bottom CTA */}
         <section className="landing-bottom-cta">
-          <p>Ready to stop sharing passwords over Slack?</p>
-          <a href={ctaHref} className="landing-cta">{ctaLabel} →</a>
+          <p>{bottomLine}</p>
+          <a href={form ? '#send' : ctaHref} className="landing-cta">{ctaLabel} →</a>
         </section>
+
+        <nav aria-label="More from Cinderpass" style={{ display: 'flex', gap: '0.5rem 1.25rem', flexWrap: 'wrap', fontSize: '0.9rem' }}>
+          {RELATED.filter((page) => page.slug !== slug).map((page) => (
+            <a key={page.slug} href={`/${page.slug}`} style={{ color: 'var(--accent)' }}>{page.label} →</a>
+          ))}
+        </nav>
 
         <SiteFooter />
       </div>
