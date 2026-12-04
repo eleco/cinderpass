@@ -5,6 +5,7 @@ import {
   forgetRequest, forgetSent, listRequests, listSent, OUTBOX_EVENT, type RequestEntry, type SentEntry,
 } from '@/lib/outbox';
 import { openAnswer } from '@/lib/sealed';
+import { useCopy } from './useCopy';
 
 type SecretState =
   | { state: 'unknown' | 'forbidden' }
@@ -42,6 +43,7 @@ function requestLine(status: RequestState | undefined): { text: string; tone: st
     case 'answered': return { text: `Answer received ${when(status.answeredAt)}`, tone: 'success' };
     case 'waiting': return { text: `Waiting for their answer · link works until ${when(status.expiresAt)}`, tone: 'muted' };
     case 'opened': return { text: 'The answer was shown once and is now deleted', tone: 'muted' };
+    case 'destroyed': return { text: 'Cancelled by you', tone: 'muted' };
     case 'expired': return { text: 'Expired without an answer', tone: 'muted' };
   }
   return { text: 'No longer tracked', tone: 'muted' };
@@ -55,20 +57,25 @@ export function Outbox() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const baseTitle = useRef('');
-  const [copiedToken, setCopiedToken] = useState('');
+  const { copiedKey, copyError, copy } = useCopy();
+  const [failedCopyToken, setFailedCopyToken] = useState('');
 
-  function copyAnswer(token: string, text: string) {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopiedToken(token);
-      setTimeout(() => setCopiedToken(''), 2000);
-    });
+  async function copyAnswer(token: string, text: string) {
+    setFailedCopyToken(token);
+    await copy(text, token);
   }
 
-  // An answer can be read once; removing its row also throws away the key that opens it.
+  // Removing a waiting or answered row throws away the private key needed to read the answer.
   function removeRequest(entry: RequestEntry) {
     const status = requestStates[entry.token];
-    const atRisk = status?.state === 'answered' || answers[entry.token] !== undefined;
-    if (atRisk && !window.confirm('Remove this from the list? The answer can\'t be shown again after that.')) return;
+    const waiting = !status || status.state === 'waiting';
+    const hasAnswer = status?.state === 'answered' || answers[entry.token] !== undefined;
+    if (waiting && !window.confirm('Remove this from the list? The request link stays open, but you won\'t be able to read the answer. Use "Cancel request" to close the link instead.')) {
+      return;
+    }
+    if (hasAnswer && !window.confirm('Remove this from the list? The answer can\'t be shown again after that.')) {
+      return;
+    }
     forgetRequest(entry.token);
   }
 
@@ -131,6 +138,15 @@ export function Outbox() {
     refresh();
   }
 
+  async function cancelRequest(entry: RequestEntry) {
+    setErrors((e) => ({ ...e, [entry.token]: '' }));
+    const response = await fetch(`/api/requests/${entry.token}/destroy`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ownerToken: entry.ownerToken }),
+    }).catch(() => null);
+    if (!response?.ok) setErrors((e) => ({ ...e, [entry.token]: 'Could not cancel it. It may already be closed.' }));
+    refresh();
+  }
+
   async function showAnswer(entry: RequestEntry) {
     setErrors((e) => ({ ...e, [entry.token]: '' }));
     try {
@@ -171,9 +187,10 @@ export function Outbox() {
                   <div className="code">{answer}</div>
                   <div className="outbox-actions">
                     <button type="button" className="mini" onClick={() => copyAnswer(entry.token, answer)}>
-                      {copiedToken === entry.token ? '✓ Copied' : 'Copy answer'}
+                      {copiedKey === entry.token ? '✓ Copied' : 'Copy answer'}
                     </button>
                   </div>
+                  {copyError && failedCopyToken === entry.token ? <div className="small error">{copyError}</div> : null}
                 </div>
               ) : null}
               {errors[entry.token] ? <div className="small error">{errors[entry.token]}</div> : null}
@@ -183,6 +200,9 @@ export function Outbox() {
                     <button type="button" className="mini mini-primary" onClick={() => showAnswer(entry)}>Show answer</button>
                     <span className="small muted outbox-hint">It can be shown once, so copy it then.</span>
                   </>
+                ) : null}
+                {status?.state === 'waiting' ? (
+                  <button type="button" className="mini mini-danger" onClick={() => cancelRequest(entry)}>Cancel request</button>
                 ) : null}
                 <button type="button" className="mini" onClick={() => removeRequest(entry)}>Remove from list</button>
               </div>

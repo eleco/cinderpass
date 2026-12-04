@@ -36,7 +36,9 @@ Cinderpass encrypts secrets before upload, keeping plaintext and decryption keys
 normal server storage. This does not protect a browser from a compromised server serving
 malicious JavaScript, browser extensions, or a compromised device.
 
-- Payload encryption uses browser-generated random AES-256-GCM keys and 96-bit IVs.
+- Payload encryption uses browser-generated random AES-256-GCM keys and 96-bit IVs. Share QR
+  codes are rendered locally as inline SVGs and native share-sheet actions use the browser's
+  `navigator.share` API, so URL fragments never pass through third-party QR or sharing services.
 - New protected links mask that key with an HKDF expansion of PBKDF2-SHA256 (600,000
   iterations, server-stored salt). The masked key has no authentication tag, so a link
   holder cannot test passphrase guesses offline.
@@ -48,8 +50,9 @@ malicious JavaScript, browser extensions, or a compromised device.
 - Sealed request answers: the requester's browser generates a P-256 key pair; the public key
   travels in the request link's fragment and the private key stays in the requester's
   localStorage. The responder encrypts with an ephemeral ECDH key, HKDF-SHA256 (salt: the
-  ephemeral public key) and AES-256-GCM. Fetching the answer requires an owner token whose
-  SHA-256 hash the server stores; the answer is deleted when fetched. A server that swapped
+  ephemeral public key) and AES-256-GCM. Fetching the answer or cancelling the request
+  requires an owner token whose SHA-256 hash the server stores; the request and any unread
+  answer are deleted when fetched or cancelled. A server that swapped
   the public key would need to alter the link's fragment, which it never receives.
 - Read receipts store, per secret, the destroy-token hash, expiry and the time it was opened
   or deleted, for 7 days after expiry. Status is returned only to the destroy-token holder.

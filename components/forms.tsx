@@ -1,13 +1,21 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { MAX_SECRET_BYTES } from '@/lib/api';
 import { createSecretMaterial } from '@/lib/crypto';
 import { createPassphraseProof } from '@/lib/passphrase';
 import { retrieveAndDecryptSecret } from '@/lib/reveal';
 import { OUTBOX_EVENT, rememberRequest, rememberSent } from '@/lib/outbox';
 import { createRequestKeys, sealAnswer } from '@/lib/sealed';
+import { readHashParam, useHashParam } from './useHashParam';
+import { ShareActions } from './ShareActions';
+import { useCopy } from './useCopy';
 import { usePathToken } from './usePathToken';
 import { MoreOptions } from './MoreOptions';
+
+const utf8Encoder = new TextEncoder();
+const isSecretTooLarge = (text: string) => utf8Encoder.encode(text).byteLength > MAX_SECRET_BYTES;
+const TOO_LARGE_MESSAGE = 'This message is over the 64 KB limit. Shorten it and try again.';
 
 type SecretCreateResponse = { url: string; id: string; destroyToken: string };
 type RequestCreateResponse = { requestUrl: string; token: string };
@@ -26,17 +34,6 @@ function getErrorMessage(error: unknown, fallback: string) {
     return error.message;
   }
   return fallback;
-}
-
-function useCopyButton() {
-  const [copied, setCopied] = useState(false);
-  function copy(text: string) {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }
-  return { copied, copy };
 }
 
 function PassphraseInput({
@@ -59,6 +56,9 @@ function PassphraseInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         type={visible ? 'text' : 'password'}
+        autoComplete="off"
+        data-1p-ignore
+        data-lpignore="true"
         style={{ paddingRight: '3rem' }}
       />
       <button
@@ -85,11 +85,11 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
   const [resultUrl, setResultUrl] = useState('');
   const [secretId, setSecretId] = useState('');
   const [destroyToken, setDestroyToken] = useState('');
+  const [sharedTitle, setSharedTitle] = useState('');
   const [destroyed, setDestroyed] = useState(false);
   const [destroyStatus, setDestroyStatus] = useState('');
   const [status, setStatus] = useState('');
   const [isError, setIsError] = useState(false);
-  const { copied, copy } = useCopyButton();
   const secretInput = useRef<HTMLTextAreaElement>(null);
 
   // Pick up anything typed before the page finished loading.
@@ -108,6 +108,12 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
     if (initial?.template && secret.trim() === initial.text.trim()) {
       setIsError(true);
       setStatus('Fill in the template first: add the code or password after the text.');
+      secretInput.current?.focus();
+      return;
+    }
+    if (isSecretTooLarge(secret)) {
+      setIsError(true);
+      setStatus(TOO_LARGE_MESSAGE);
       secretInput.current?.focus();
       return;
     }
@@ -145,6 +151,7 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
       setResultUrl(url);
       setSecretId(data.id);
       setDestroyToken(data.destroyToken);
+      setSharedTitle(note.trim() || 'One-time secret');
       setDestroyed(false);
       setDestroyStatus('');
       setStatus('');
@@ -224,14 +231,13 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
                 Your link is ready. Send it to the person by text, email or chat. It works once: as soon as they open it, the message is deleted. You'll see when it's opened under "Your links" on this device.
               </div>
               <div className="code">{resultUrl}</div>
-              <div className="copy-row">
-                <button type="button" className="secondary" onClick={() => copy(resultUrl)}>
-                  {copied ? '✓ Copied' : 'Copy link'}
-                </button>
-                <button type="button" className="danger" onClick={destroySecret}>
-                  Delete message
-                </button>
-              </div>
+              <ShareActions
+                url={resultUrl}
+                shareTitle={sharedTitle}
+                qrHint="Scan with a phone camera. Opening the page won't use up the link until you tap to show it."
+                onDestroy={destroySecret}
+                destroyLabel="Delete message"
+              />
               {destroyStatus ? <p className="small error">{destroyStatus}</p> : null}
             </>
           )}
@@ -245,10 +251,15 @@ export function SecretRequestForm() {
   const [label, setLabel] = useState('');
   const [note, setNote] = useState('');
   const [ttlHours, setTtlHours] = useState('24');
+  const [optionsRound, setOptionsRound] = useState(0);
   const [requestUrl, setRequestUrl] = useState('');
+  const [requestToken, setRequestToken] = useState('');
+  const [ownerToken, setOwnerToken] = useState('');
+  const [cancelled, setCancelled] = useState(false);
+  const [cancelStatus, setCancelStatus] = useState('');
+  const [sharedLabel, setSharedLabel] = useState('');
   const [status, setStatus] = useState('');
   const [isError, setIsError] = useState(false);
-  const { copied, copy } = useCopyButton();
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -273,12 +284,38 @@ export function SecretRequestForm() {
         createdAt: Date.now(), expiresAt: Date.now() + Number(ttlHours) * 3600_000,
       });
       setRequestUrl(`${data.requestUrl}#pk=${encodeURIComponent(keys.publicKey)}`);
+      setRequestToken(data.token);
+      setOwnerToken(keys.ownerToken);
+      setSharedLabel(label.trim() || 'Secret request');
+      setCancelled(false);
+      setCancelStatus('');
       setStatus('');
       setLabel('');
       setNote('');
+      setTtlHours('24');
+      setOptionsRound((n) => n + 1);
     } catch (error) {
       setIsError(true);
       setStatus(getErrorMessage(error, 'Something failed'));
+    }
+  }
+
+  async function cancelRequest() {
+    if (!requestToken || !ownerToken) return;
+    setCancelStatus('Cancelling...');
+    try {
+      const response = await fetch(`/api/requests/${requestToken}/destroy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ownerToken }),
+      });
+      const data = (await response.json()) as { destroyed?: boolean; error?: string };
+      if (!response.ok || data.error) throw new Error(data.error || 'Unable to cancel');
+      setCancelled(true);
+      setCancelStatus('');
+      window.dispatchEvent(new Event(OUTBOX_EVENT));
+    } catch (error) {
+      setCancelStatus(getErrorMessage(error, 'Could not cancel the request'));
     }
   }
 
@@ -289,7 +326,7 @@ export function SecretRequestForm() {
         <input id="request-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Example: The gate code" required maxLength={100} />
       </div>
       <div className="send-actions">
-        <MoreOptions>
+        <MoreOptions key={optionsRound}>
           <div className="options-grid">
             <div>
               <label className="label" htmlFor="request-note">Note to them (optional)</label>
@@ -310,14 +347,25 @@ export function SecretRequestForm() {
       {status ? <p className={`small ${isError ? 'error' : 'muted'}`}>{status}</p> : null}
       {requestUrl ? (
         <div className="output stack">
-          <div className="notice-instruction">
-            Your request link is ready. Send it to them by text, email or chat. Their answer comes back
-            here, under &ldquo;Your links&rdquo;, and only this browser can open it.
-          </div>
-          <div className="code">{requestUrl}</div>
-          <button type="button" className="secondary" onClick={() => copy(requestUrl)}>
-            {copied ? '✓ Copied' : 'Copy link'}
-          </button>
+          {cancelled ? (
+            <div className="notice-instruction notice-instruction-urgent">Request cancelled. The link no longer works.</div>
+          ) : (
+            <>
+              <div className="notice-instruction">
+                Your request link is ready. Send it to them by text, email or chat. Their answer comes back
+                here, under &ldquo;Your links&rdquo;, and only this browser can open it.
+              </div>
+              <div className="code">{requestUrl}</div>
+              <ShareActions
+                url={requestUrl}
+                shareTitle={sharedLabel}
+                qrHint="Scan with a phone camera to answer or forward this request. Made in your browser."
+                onDestroy={cancelRequest}
+                destroyLabel="Cancel request"
+              />
+              {cancelStatus ? <p className="small error">{cancelStatus}</p> : null}
+            </>
+          )}
         </div>
       ) : null}
     </form>
@@ -326,8 +374,18 @@ export function SecretRequestForm() {
 
 export function SecretReaderFromPath() {
   const id = usePathToken('secret');
-  if (id === null) return <p className="muted">Loading…</p>;
-  if (!id) return <p className="small error">This link is incomplete. Check that you copied all of it.</p>;
+  const key = useHashParam('k');
+  if (id === null || key === null) return <p className="muted">Loading…</p>;
+  if (!id || !key) {
+    return (
+      <div className="stack">
+        <p className="error flush"><strong>This link is incomplete</strong></p>
+        <p className="muted flush">
+          Part of the link is missing. Copy the whole link you were sent, including everything after the # sign.
+        </p>
+      </div>
+    );
+  }
   return <SecretReader id={id} />;
 }
 
@@ -346,12 +404,18 @@ export function SecretReader({ id }: { id: string }) {
   const [confirmPending, setConfirmPending] = useState(false);
   const [isRevealing, setIsRevealing] = useState(false);
   const revealing = useRef(false);
-  const { copied, copy } = useCopyButton();
+  const { copied, copyError, copy } = useCopy();
+  const [keyFragment, setKeyFragment] = useState(() => readHashParam('k'));
 
-  const keyFragment = useMemo(() => {
-    if (typeof window === 'undefined') return '';
-    const hash = new URLSearchParams(window.location.hash.slice(1));
-    return hash.get('k') || '';
+  useEffect(() => {
+    const syncHash = () => {
+      setKeyFragment(readHashParam('k'));
+      setIsError(false);
+      setStatus('');
+    };
+    setKeyFragment(readHashParam('k'));
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
   }, [id]);
 
   useEffect(() => {
@@ -446,7 +510,13 @@ export function SecretReader({ id }: { id: string }) {
   }
 
   return (
-    <div className="stack">
+    <form
+      className="stack"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (metaLoaded && !isRevealing && !revealed) handleRevealClick();
+      }}
+    >
       {metaLoaded && preLabel && !revealed ? <div className="tag-accent">{preLabel}</div> : null}
       {metaLoaded && passphraseRequired && !revealed ? <div>
         <label className="label" htmlFor="reveal-passphrase">
@@ -461,7 +531,7 @@ export function SecretReader({ id }: { id: string }) {
       </div> : null}
       {revealed ? null : (
         <>
-          <button onClick={handleRevealClick} disabled={!metaLoaded || isRevealing} className={`btn-block${confirmPending ? ' btn-confirm' : ''}`}>
+          <button disabled={!metaLoaded || isRevealing} className={`btn-block${confirmPending ? ' btn-confirm' : ''}`}>
             {confirmPending ? 'Tap again to open. You can only see it once' : 'Show the message'}
           </button>
           {confirmPending ? null : <p className="hint-line">Tap twice, so chat previews can&rsquo;t open it.</p>}
@@ -481,6 +551,7 @@ export function SecretReader({ id }: { id: string }) {
           <button type="button" className="secondary btn-block" onClick={() => copy(secret)}>
             {copied ? '✓ Copied' : 'Copy message'}
           </button>
+          {copyError ? <p className="small error">{copyError}</p> : null}
         </div>
       ) : null}
       {secret ? (
@@ -488,7 +559,7 @@ export function SecretReader({ id }: { id: string }) {
           Need to send something private too? You can <a href="/">create your own one-time link</a>. Free, no account.
         </p>
       ) : null}
-    </div>
+    </form>
   );
 }
 
@@ -514,7 +585,6 @@ export function RequestSubmitForm({
   const [status, setStatus] = useState('');
   const [isError, setIsError] = useState(false);
   const [doneUrl, setDoneUrl] = useState('');
-  const { copied, copy } = useCopyButton();
   const secretInput = useRef<HTMLTextAreaElement>(null);
 
   // Pick up anything typed before the page finished loading.
@@ -524,6 +594,18 @@ export function RequestSubmitForm({
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!secret.trim()) {
+      setIsError(true);
+      setStatus('Write your answer first.');
+      secretInput.current?.focus();
+      return;
+    }
+    if (isSecretTooLarge(secret)) {
+      setIsError(true);
+      setStatus(TOO_LARGE_MESSAGE);
+      secretInput.current?.focus();
+      return;
+    }
     setStatus('Locking and sending...');
     setIsError(false);
     setDoneUrl('');
@@ -616,9 +698,11 @@ export function RequestSubmitForm({
             One last step: send this link back to the person who asked. It opens once, and only for whoever has the link.
           </div>
           <div className="code">{doneUrl}</div>
-          <button type="button" className="secondary" onClick={() => copy(doneUrl)}>
-            {copied ? '✓ Copied' : 'Copy link'}
-          </button>
+          <ShareActions
+            url={doneUrl}
+            shareTitle={label || 'One-time secret'}
+            qrHint="Scan with a phone camera. Opening the page won't use up the link until they tap to show it."
+          />
         </div>
       ) : null}
     </form>

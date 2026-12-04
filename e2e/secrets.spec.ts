@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import jsQR from 'jsqr';
 
 // Each person gets their own browser context: separate cookies, storage and history, like a
 // different device. The sender's network traffic is recorded to check the core promises:
@@ -205,7 +206,29 @@ test('a request link cut short before the # is refused', async ({ browser }) => 
   const responder = await newPerson(browser);
   await responder.page.goto(cut);
   await expect(responder.page.getByRole('heading', { name: 'This link is incomplete' })).toBeVisible();
+  await requester.page.getByTestId('outbox-request').getByRole('button', { name: 'Cancel request' }).click();
+  await expect(requester.page.getByTestId('outbox-request')).toContainText('Cancelled by you');
   await requester.page.getByTestId('outbox-request').getByRole('button', { name: 'Remove from list' }).click();
+});
+
+test('the requester can cancel a request before it is answered', async ({ browser }) => {
+  const requester = await newPerson(browser);
+  await requester.page.goto('/');
+  await askForOne(requester.page);
+  await requester.page.getByLabel('What are you asking for?').fill('Wi-Fi password');
+  await requester.page.getByRole('button', { name: 'Create request link' }).click();
+  const requestForm = requester.page.locator('form', { has: requester.page.getByRole('button', { name: 'Create request link' }) });
+  const requestCode = requestForm.locator('.code');
+  await expect(requestCode).toContainText('/request/');
+  const requestLink = (await requestCode.textContent())!.trim();
+
+  await requestForm.getByRole('button', { name: 'Cancel request' }).click();
+  await expect(requestForm.getByText('Request cancelled. The link no longer works.')).toBeVisible();
+  await expect(requester.page.getByTestId('outbox-request')).toContainText('Cancelled by you');
+
+  const responder = await newPerson(browser);
+  await responder.page.goto(requestLink);
+  await expect(responder.page.getByRole('heading', { name: 'Link closed' })).toBeVisible();
 });
 
 test('the sender sees wrong passphrase tries, then when the secret was opened', async ({ browser }) => {
@@ -237,6 +260,9 @@ test('a link with a damaged key is refused without burning the secret', async ({
   const link = await createSecret(sender.page, { message: 'still here' });
 
   const recipient = await newPerson(browser);
+  await recipient.page.goto(link.replace(/#.*/, ''));
+  await expect(recipient.page.getByText('This link is incomplete')).toBeVisible();
+
   await recipient.page.goto(link.replace(/#k=.*/, '#k=damaged'));
   await reveal(recipient.page);
   await expect(recipient.page.getByText(/password or the link is incorrect/)).toBeVisible();
@@ -381,4 +407,52 @@ test('the old comparison page address redirects to the new one', async ({ reques
   const res = await request.get('/one-time-secret-alternatives', { maxRedirects: 0 });
   expect(res.status()).toBe(301);
   expect(new URL(res.headers()['location']).pathname).toBe('/secret-sharing-tools');
+});
+
+test('a secret link can be shared via the native share sheet or scanned from its QR code', async ({ browser }) => {
+  const sender = await newPerson(browser);
+  await sender.context.addInitScript(() => {
+    (window as unknown as { __shared?: unknown[] }).__shared = [];
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data: unknown) => {
+        (window as unknown as { __shared: unknown[] }).__shared.push(data);
+      },
+    });
+  });
+
+  const link = await createSecret(sender.page, { message: 'qr-and-share-secret', title: 'Lobby Wi-Fi' });
+  await sender.page.getByRole('button', { name: 'Share link' }).click();
+  const shared = await sender.page.evaluate(() => (window as unknown as { __shared: { title: string; url: string }[] }).__shared);
+  expect(shared).toEqual([{ title: 'Lobby Wi-Fi', url: link }]);
+
+  await sender.page.getByRole('button', { name: 'QR code' }).click();
+  const svg = sender.page.getByRole('img', { name: 'QR code for this link' });
+  await expect(svg).toBeVisible();
+
+  // Rasterize the live SVG rendered by Chromium and decode its pixels with jsQR, like a phone camera.
+  const raster = await svg.evaluate(async (el) => {
+    const xml = new XMLSerializer().serializeToString(el);
+    const img = new Image();
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
+    await img.decode();
+    const dim = 320;
+    const canvas = document.createElement('canvas');
+    canvas.width = dim;
+    canvas.height = dim;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, dim, dim);
+    ctx.drawImage(img, 0, 0, dim, dim);
+    const { data } = ctx.getImageData(0, 0, dim, dim);
+    return { dim, pixels: Array.from(data) };
+  });
+  const decoded = jsQR(new Uint8ClampedArray(raster.pixels), raster.dim, raster.dim);
+  expect(decoded?.data).toBe(link);
+  expectNeverSent(sender.traffic, keyOf(link), 'the key in the link');
+
+  const recipient = await newPerson(browser);
+  await recipient.page.goto(decoded!.data);
+  await reveal(recipient.page);
+  await expect(recipient.page.locator('.output .code')).toHaveText('qr-and-share-secret');
 });

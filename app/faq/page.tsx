@@ -36,8 +36,12 @@ const sections = [
         a: 'The link becomes invalid and the secret is permanently inaccessible. You\'ll need to create a new one. Choose a longer expiry (up to 7 days) if the recipient may not open it immediately.',
       },
       {
-        q: 'Can I cancel a secret after sending it?',
-        a: 'Yes. When you create a secret, a Delete message button appears next to the share link while the page stays open. If retrieval has not already won, clicking it clears the encrypted contents from the live database and invalidates the link. Provider backups have separate retention policies.',
+        q: 'Can I cancel a secret or request after sending the link?',
+        a: 'Yes. You can delete an unopened secret or cancel an open request right next to the share link, or later from "Your links" on the same device. Doing so clears it from the live database and invalidates the link immediately. Provider backups have separate retention policies.',
+      },
+      {
+        q: 'How can I share a link without copying and pasting?',
+        a: 'Every link offers a built-in QR code (rendered inside your browser, never sent to an external QR website) so someone nearby—or your own phone—can scan it straight from your screen. On phones, tablets and Safari, a Share link button also opens your device\'s native share sheet for Messages, WhatsApp, AirDrop, Signal or Mail in one tap.',
       },
       {
         q: 'Is there a size limit for secrets?',

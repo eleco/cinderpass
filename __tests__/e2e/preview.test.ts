@@ -98,6 +98,13 @@ describe.skipIf(!base)('preview deployment', () => {
     expect(await decryptSecretMaterial({ ciphertext: opened.ciphertext, iv: opened.iv, key })).toBe('1234#');
     // Opening the answer closes the request it came from.
     expect((await get(`/api/requests/${token}`)).status).toBe(410);
+
+    // A sealed request can be cancelled by its owner before anyone answers it.
+    const ownerToken = 'o'.repeat(43);
+    const cancellable = await (await post('/api/requests', { label: 'Alarm', ttlHours: 1, ownerToken })).json();
+    expect((await post(`/api/requests/${cancellable.token}/destroy`, { ownerToken: 'x'.repeat(43) })).status).toBe(403);
+    expect((await post(`/api/requests/${cancellable.token}/destroy`, { ownerToken })).status).toBe(200);
+    expect((await get(`/api/requests/${cancellable.token}`)).status).toBe(410);
   });
 
   it('rate limits secret creation per client', async () => {

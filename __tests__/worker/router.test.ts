@@ -31,6 +31,15 @@ describe('worker routing', () => {
     const res = await call('/api/retrieve/abc_DEF-123');
     expect(res.status).toBe(200);
     expect(storeMock.getSecretMetadata).toHaveBeenCalledWith('abc_DEF-123');
+
+    storeMock.destroyRequest.mockResolvedValue({ state: 'destroyed' });
+    const cancel = await call('/api/requests/req_123/destroy', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ownerToken: 'o'.repeat(43) }),
+    });
+    expect(cancel.status).toBe(200);
+    expect(storeMock.destroyRequest).toHaveBeenCalledWith('req_123', 'o'.repeat(43));
   });
 
   it('serves request metadata for the static request page', async () => {

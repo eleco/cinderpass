@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Outbox } from '@/components/Outbox';
-import { listSent, rememberRequest, rememberSent } from '@/lib/outbox';
+import { listRequests, listSent, rememberRequest, rememberSent } from '@/lib/outbox';
 import { createRequestKeys, sealAnswer } from '@/lib/sealed';
 
 const DAY = 24 * 3600_000;
@@ -121,20 +121,54 @@ describe('Your links', () => {
     expect(await screen.findByText('1234#')).toBeTruthy();
   });
 
-  it('describes a request waiting, opened and expired', async () => {
-    for (const token of ['w', 'o', 'x']) {
+  it('describes a request waiting, opened, cancelled and expired', async () => {
+    for (const token of ['w', 'o', 'd', 'x']) {
       rememberRequest({ token, ownerToken: 'o'.repeat(43), privateKey: {}, label: `Ask ${token}`, createdAt: 0, expiresAt: Date.now() + DAY });
     }
     mockApi(statusOf([], [
       { token: 'w', state: 'waiting', expiresAt: Date.now() + DAY },
       { token: 'o', state: 'opened' },
+      { token: 'd', state: 'destroyed' },
       { token: 'x', state: 'expired' },
     ]));
     render(<Outbox />);
     expect(await screen.findByText(/Waiting for their answer/)).toBeTruthy();
     expect(screen.getByText(/shown once and is now deleted/)).toBeTruthy();
+    expect(screen.getByText('Cancelled by you')).toBeTruthy();
     expect(screen.getByText('Expired without an answer')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Show answer' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Cancel request' })).toHaveLength(1);
+  });
+
+  it('cancels a waiting request on the server, and warns before removing a waiting row locally', async () => {
+    const ownerToken = 'o'.repeat(43);
+    rememberRequest({ token: 'w', ownerToken, privateKey: {}, label: 'Gate code', createdAt: Date.now(), expiresAt: Date.now() + DAY });
+    let cancelled = false;
+    mockApi({
+      '/api/status': () => [200, {
+        secrets: [],
+        requests: [cancelled ? { token: 'w', state: 'destroyed' } : { token: 'w', state: 'waiting', expiresAt: Date.now() + DAY }],
+      }],
+      '/api/requests/w/destroy': (body) => { cancelled = body.ownerToken === ownerToken; return [200, { destroyed: true }]; },
+    });
+    render(<Outbox />);
+    await screen.findByText(/Waiting for their answer/);
+
+    // Declining the confirmation keeps the waiting request and its private key in localStorage.
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from list' }));
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('Cancel request'));
+    expect(listRequests()).toHaveLength(1);
+
+    // Cancelling closes it on the server; afterwards removing the closed row needs no prompt.
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel request' }));
+    expect(await screen.findByText('Cancelled by you')).toBeTruthy();
+    expect(cancelled).toBe(true);
+
+    confirmSpy.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from list' }));
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(listRequests()).toEqual([]);
   });
 
   it('shows the answer error when it cannot be opened', async () => {

@@ -27,7 +27,8 @@ reach the server. The server never sees the plaintext or the decryption key.
   passphrases were tried, or that it expired (no account; only ids and owner tokens are kept,
   in localStorage)
 - Optional passphrase protection with server-side brute-force lockout
-- Manual destroy — burn a secret you created before anyone opens it
+- Frictionless sharing — native device share sheet (`navigator.share`) and built-in browser-rendered SVG QR codes for in-person or laptop-to-phone handoffs, keeping URL keys off external QR sites
+- Manual destroy — burn a secret before anyone opens it, or cancel an open request link
 - Per-client rate limiting on every API endpoint
 - Expired payloads and requests are deleted automatically by Redis key expiry; no cron job
 - Build provenance — footer badge links to the exact deployed commit
@@ -40,12 +41,12 @@ reach the server. The server never sees the plaintext or the decryption key.
 | Layer | Detail |
 |---|---|
 | Encryption | AES-256-GCM, performed in the browser via Web Crypto API |
-| Key storage | URL fragment only — never sent to the server |
+| Key storage | URL fragment only — never sent to the server; QR codes and share-sheet handoffs are generated locally in the browser |
 | Passphrase | Versioned PBKDF2-SHA256 (600k iterations) + HKDF into an unauthenticated key mask and an independent verifier; five failed server checks lock the secret |
 | Burn mechanism | One atomic Redis script per retrieval — verification, attempts, and deletion are serialized |
 | Transport | HTTPS only: Cloudflare redirects HTTP, and the HSTS header pins browsers to HTTPS |
 | Headers | CSP (`connect-src 'self'`: no third-party scripts, trackers or analytics), HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy |
-| Input validation | Ciphertext and IV validated for base64 format, IV length (12 bytes), and max size (64 KB ciphertext); ids and tokens restricted to base64url |
+| Input validation | Ciphertext and IV validated for canonical base64 format, IV length (12 bytes), max size (64 KB ciphertext, 100 KB request body), and v2 passphrase salt/verifier format; ids and tokens restricted to base64url |
 | Rate limiting | Per endpoint and client IP (10–30 requests a minute) with Cloudflare's rate-limiting binding; approximate, not a hard abuse limit |
 
 The server stores ciphertext, IV, title, expiry, and hashes of the destroy token and passphrase verifier. It cannot reconstruct the plaintext without the key fragment, which it never receives.
@@ -63,7 +64,8 @@ is deleted right after. What remains is a small marker saying why the link close
 24 hours after the link closes. A receipt (`secret:<id>:receipt`: destroy-token hash, expiry,
 and the time it was opened or deleted, no payload) is kept for 7 days after expiry so the sender
 can see what happened. Answers to sealed requests are stored on the request key (ciphertext, IV,
-the responder's ephemeral public key) for up to 7 days, until the requester opens them. Destroy
+the responder's ephemeral public key) for up to 7 days, until the requester opens them or cancels
+the request. Destroy
 tokens, owner tokens and passphrase verifiers are stored only as SHA-256 hashes. Retrieval burns before the network response and browser decryption: a lost
 response or damaged legacy key can make the secret unrecoverable.
 
@@ -240,6 +242,7 @@ rate-limiting rule on `/api/` in the Cloudflare dashboard, which blocks before t
 | `GET` | `/api/requests/:token` | Request label, note, expiry, state and whether it is sealed |
 | `POST` | `/api/requests/:token/submit` | Answer a request: `{ sealed: true, ciphertext, iv, epk }`, or a secret (older links) |
 | `POST` | `/api/requests/:token/answer` | Requester fetches the sealed answer with `ownerToken`; deletes it |
+| `POST` | `/api/requests/:token/destroy` | Cancel a request (and delete any unread answer) with `ownerToken` |
 | `POST` | `/api/status` | Read receipts: `{ secrets: [{ id, destroyToken }], requests: [{ token, ownerToken }] }`, up to 25 each |
 | `GET` | `/api/version` | Returns deployed commit SHA and build time |
 

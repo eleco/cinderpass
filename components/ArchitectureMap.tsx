@@ -5,25 +5,25 @@ const surfaces = [
     points: [
       'Generates a fresh random 256-bit AES key with Web Crypto.',
       'Encrypts plaintext with AES-256-GCM before upload.',
-      'Can optionally protect the key fragment with a passphrase.',
+      'Renders share QR codes locally as inline SVGs and can mask `#k` with a passphrase.',
     ],
   },
   {
     title: 'Cinderpass server',
     eyebrow: 'Ciphertext storage',
     points: [
-      'Receives ciphertext, IV, note, expiry, and burn state.',
-      'Never receives plaintext or the raw decryption key.',
-      'Clears ciphertext and sensitive metadata atomically on retrieval.',
+      'Receives ciphertext, IV, note, expiry, and hashed auth tokens.',
+      'Never receives plaintext, `#k`, `#pk`, or raw passphrases.',
+      'Serializes verification, 5-attempt lockout, and deletion in atomic Redis Lua scripts.',
     ],
   },
   {
     title: 'Recipient browser',
     eyebrow: 'Client-side decryption',
     points: [
-      'Reads the `#k` fragment locally from the shared link.',
-      'Requests the encrypted payload using only the secret ID.',
-      'Decrypts in-browser after passphrase verification if required.',
+      'Reads the `#k` or `#pk` fragment locally from the shared link.',
+      'Validates fragment format before triggering the irreversible burn.',
+      'Decrypts in-browser after server-side proof verification if required.',
     ],
   },
 ] as const;
@@ -42,7 +42,7 @@ const transfers = [
     from: 'Sender',
     to: 'Recipient',
     payload: '/secret/abc123#k=random-key',
-    note: 'The secret ID points to the stored ciphertext. The `#k` fragment stays in the browser.',
+    note: 'The secret ID points to the stored ciphertext. The `#k` fragment (and any QR code built from it) stays in the browser.',
     tone: 'deep',
   },
   {
@@ -52,6 +52,28 @@ const transfers = [
     payload: '/api/retrieve/:id',
     note: 'Browsers do not send URL fragments in HTTP requests, so the server never sees `#k`.',
     tone: 'cool',
+  },
+] as const;
+
+const protocols = [
+  {
+    title: 'Passphrase v2 (no offline oracle)',
+    eyebrow: 'PBKDF2-SHA256 + HKDF split',
+    points: [
+      'Runs 600,000-iteration PBKDF2-SHA256 with a random 16-byte `v2.` salt.',
+      'HKDF derives two independent secrets: `cinderpass:key-mask:v2` and `cinderpass:verifier:v2`.',
+      'The link holds `v2.<base64(key XOR mask)>` with no authentication tag, so a leaked link alone gives no way to test guesses offline.',
+      'The server compares only `SHA-256(verifier)` and locks the secret after 5 wrong guesses without burning it.',
+    ],
+  },
+  {
+    title: 'Sealed requests (public-key return)',
+    eyebrow: 'P-256 ECDH + HKDF + AES-256-GCM',
+    points: [
+      'The requester browser generates a P-256 key pair: the private key stays in `localStorage`, and the public key rides in `#pk`.',
+      'The responder seals their answer to `#pk` using an ephemeral P-256 key (`epk` as HKDF salt) and AES-256-GCM.',
+      'Only the holder of `ownerToken` can fetch the sealed ciphertext (deleting it atomically) or cancel an open request.',
+    ],
   },
 ] as const;
 
@@ -106,6 +128,27 @@ export function ArchitectureMap() {
         </div>
       </section>
 
+      <section className="architecture-protocols" aria-labelledby="architecture-protocols-title">
+        <div className="architecture-section-head">
+          <div className="eyebrow">Cryptographic flows</div>
+          <h2 id="architecture-protocols-title">Passphrase protection and sealed secret requests.</h2>
+        </div>
+
+        <div className="architecture-split-grid">
+          {protocols.map((protocol) => (
+            <article key={protocol.title} className="architecture-split-card">
+              <div className="architecture-surface-eyebrow">{protocol.eyebrow}</div>
+              <h3>{protocol.title}</h3>
+              <ul className="architecture-list">
+                {protocol.points.map((point) => (
+                  <li key={point}><Text>{point}</Text></li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="architecture-split" aria-labelledby="architecture-split-title">
         <div className="architecture-section-head">
           <div className="eyebrow">Key separation</div>
@@ -116,21 +159,20 @@ export function ArchitectureMap() {
           <article className="architecture-split-card architecture-split-card-strong">
             <h3>Server-visible</h3>
             <ul className="architecture-list">
-              <li>Secret ID</li>
-              <li>Ciphertext</li>
-              <li>IV</li>
-              <li>Expiry, note, burn status</li>
-              <li>Optional passphrase verifier data</li>
+              <li>Secret ID and request token</li>
+              <li>Ciphertext, IV, and responder ephemeral public key (<code>epk</code>)</li>
+              <li>Expiry, title/note, and closed/receipt state</li>
+              <li><code>v2.</code> passphrase salt and <code>SHA-256</code> hashes of verifier, destroy, and owner tokens</li>
             </ul>
           </article>
 
           <article className="architecture-split-card architecture-split-card-accent">
             <h3>Browser-local only</h3>
             <ul className="architecture-list">
-              <li>Plaintext before encryption</li>
-              <li>Random 256-bit AES key</li>
-              <li><code>#k</code> URL fragment</li>
-              <li>Recovered plaintext after decryption</li>
+              <li>Plaintext before encryption and after decryption</li>
+              <li>Random 256-bit AES key and passphrase <code>keyMask</code></li>
+              <li><code>#k</code> and <code>#pk</code> URL fragments (plus local SVG QR codes)</li>
+              <li>Requester P-256 private key in <code>localStorage</code></li>
             </ul>
           </article>
         </div>

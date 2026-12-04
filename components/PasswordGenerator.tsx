@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { generatePassword, MIN_LENGTH, strengthBits, type PasswordOptions } from '@/lib/password';
 import { SecretCreateForm } from './forms';
+import { useCopy } from './useCopy';
 
 const DEFAULTS: PasswordOptions = { length: 20, lower: true, upper: true, digits: true, symbols: true, avoidLookAlike: false };
 
@@ -24,7 +25,7 @@ export function PasswordGenerator() {
   const [options, setOptions] = useState(DEFAULTS);
   // Generated after the page loads, so the password never appears in the static HTML.
   const [password, setPassword] = useState('');
-  const [copied, setCopied] = useState(false);
+  const { copied, copyError, copy } = useCopy();
   const [sending, setSending] = useState('');
 
   useEffect(() => setPassword(generatePassword(options)), [options]);
@@ -48,13 +49,6 @@ export function PasswordGenerator() {
   const bits = strengthBits(options);
   const strength = strengthLabel(bits);
 
-  function copy() {
-    navigator.clipboard.writeText(password).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }
-
   return (
     <div className="stack">
       <section className="surface-card" aria-labelledby="generator-heading">
@@ -68,13 +62,14 @@ export function PasswordGenerator() {
           </p>
           <div className="button-row">
             <button type="button" onClick={() => setPassword(generatePassword(options))}>New password</button>
-            <button type="button" className="secondary" onClick={copy} disabled={!password}>
+            <button type="button" className="secondary" onClick={() => copy(password)} disabled={!password}>
               {copied ? '✓ Copied' : 'Copy'}
             </button>
             <button type="button" className="secondary" onClick={startSending} disabled={!password}>
               Send it as a one-time link ↓
             </button>
           </div>
+          {copyError ? <p className="small error flush">{copyError}</p> : null}
           <div>
             <label className="label" htmlFor="password-length">Length: {options.length}</label>
             <input

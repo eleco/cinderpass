@@ -148,11 +148,16 @@ function asMissing(result: string[]): Missing | null {
   return null;
 }
 
-// The request's label and note go with the secret it delivered.
+// The request's label and note go with the secret it delivered. The secret has already been
+// deleted when this runs, so a transient Redis failure here must not lose the burned payload.
 async function closeRequest(token: string, reason: ClosedReason) {
   if (!token) return;
   const key = requestKey(token);
-  await getRedis().multi().del(key).set(closedKey(key), reason, { px: CLOSED_NOTICE_MS }).exec();
+  try {
+    await getRedis().multi().del(key).set(closedKey(key), reason, { px: CLOSED_NOTICE_MS }).exec();
+  } catch (error) {
+    console.error('[closeRequest]', error);
+  }
 }
 
 export type RevealResult =
@@ -305,6 +310,24 @@ redis.call('SET', KEYS[2], 'opened', 'PX', ARGV[4])
 return {'opened', r[4], r[5], r[6]}
 `;
 
+const DESTROY_REQUEST = `
+local r = redis.call('HMGET', KEYS[1], 'owner', 'expiresAt', 'answeredAt', 'secretId')
+if not r[2] then
+  local reason = redis.call('GET', KEYS[2])
+  if reason then return {'closed', reason} end
+  return {'missing'}
+end
+if not r[1] then return {'no_token'} end
+if r[1] ~= ARGV[1] then return {'forbidden'} end
+if not r[3] and not r[4] and tonumber(r[2]) <= tonumber(ARGV[2]) then
+  redis.call('DEL', KEYS[1])
+  return {'closed', 'expired'}
+end
+redis.call('DEL', KEYS[1])
+redis.call('SET', KEYS[2], 'destroyed', 'PX', ARGV[3])
+return {'destroyed'}
+`;
+
 export type RequestOwnerResult =
   | Missing
   | { state: 'forbidden' }
@@ -325,6 +348,17 @@ export async function requestForOwner(token: string, ownerToken: string, open: b
     case 'answered': return { state: 'answered', answeredAt: Number(result[1]) };
   }
   return { state: 'opened', answer: { ciphertext: result[1], iv: result[2], epk: result[3] } };
+}
+
+export async function destroyRequest(token: string, ownerToken: string): Promise<DestroyResult> {
+  const key = requestKey(token);
+  const result = await getRedis().eval<string[], string[]>(DESTROY_REQUEST, [key, closedKey(key)], [
+    hashProof(ownerToken), String(Date.now()), String(CLOSED_NOTICE_MS),
+  ]);
+  const missing = asMissing(result);
+  if (missing) return missing;
+  if (result[0] === 'no_token' || result[0] === 'forbidden') return { state: result[0] };
+  return { state: 'destroyed' };
 }
 
 // ── Read receipts: what happened to a secret, for whoever holds its destroy token ─────────

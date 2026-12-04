@@ -1,0 +1,98 @@
+'use client';
+
+import { useEffect, useId, useMemo, useState } from 'react';
+import { qrSvgData } from '@/lib/qr';
+import { useCopy } from './useCopy';
+
+export function ShareActions({
+  url,
+  shareTitle,
+  qrHint = 'Scan with a phone camera. Made in your browser, never sent anywhere.',
+  onDestroy,
+  destroyLabel,
+}: {
+  url: string;
+  shareTitle: string;
+  qrHint?: string;
+  onDestroy?: () => void;
+  destroyLabel?: string;
+}) {
+  const { copied, copyError, copy } = useCopy();
+  const [canShare, setCanShare] = useState(false);
+  const [shareError, setShareError] = useState('');
+  const [qrOpen, setQrOpen] = useState(false);
+  const qrId = useId();
+
+  useEffect(() => {
+    setCanShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+  }, []);
+
+  useEffect(() => {
+    setQrOpen(false);
+    setShareError('');
+  }, [url]);
+
+  const qr = useMemo(() => {
+    if (!qrOpen || !url) return null;
+    try {
+      return qrSvgData(url);
+    } catch {
+      return null;
+    }
+  }, [qrOpen, url]);
+
+  async function share() {
+    setShareError('');
+    try {
+      await navigator.share({ title: shareTitle, url });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      setShareError('Could not open the share menu. Use Copy link instead.');
+    }
+  }
+
+  return (
+    <>
+      <div className="copy-row">
+        <button type="button" className="secondary" onClick={() => copy(url)}>
+          {copied ? '✓ Copied' : 'Copy link'}
+        </button>
+        {canShare ? (
+          <button type="button" className="secondary" onClick={share}>
+            Share link
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="secondary"
+          aria-expanded={qrOpen}
+          aria-controls={qrId}
+          onClick={() => setQrOpen((open) => !open)}
+        >
+          QR code
+        </button>
+        {onDestroy && destroyLabel ? (
+          <button type="button" className="danger" onClick={onDestroy}>
+            {destroyLabel}
+          </button>
+        ) : null}
+      </div>
+      {copyError ? <p className="small error">{copyError}</p> : null}
+      {shareError ? <p className="small error">{shareError}</p> : null}
+      {qrOpen && qr ? (
+        <div id={qrId} className="qr-panel" data-testid="qr-panel">
+          <svg
+            className="qr-svg"
+            viewBox={`0 0 ${qr.viewBoxSize} ${qr.viewBoxSize}`}
+            role="img"
+            aria-label="QR code for this link"
+          >
+            <rect width={qr.viewBoxSize} height={qr.viewBoxSize} fill="#ffffff" />
+            <path d={qr.path} fill="#1b2233" shapeRendering="crispEdges" />
+          </svg>
+          <p className="field-hint flush">{qrHint}</p>
+        </div>
+      ) : null}
+    </>
+  );
+}

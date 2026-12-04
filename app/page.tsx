@@ -47,7 +47,7 @@ const QUESTIONS = [
   },
   {
     q: 'What if I sent it to the wrong person?',
-    a: <>Delete it from &ldquo;Your links&rdquo; on this device, any time before it is opened. The link then stops working.</>,
+    a: <>Delete it from &ldquo;Your links&rdquo; on this device, any time before it is opened (or cancel a request link before it is answered). The link then stops working.</>,
   },
   {
     q: 'How do I know it was opened?',

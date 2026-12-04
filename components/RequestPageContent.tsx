@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { RequestSubmitForm } from './forms';
+import { useHashParam } from './useHashParam';
 import { usePathToken } from './usePathToken';
 
 type RequestInfo = { state: 'open' | 'used'; label: string; note: string | null; expiresAt: string; sealed?: boolean };
@@ -15,6 +16,7 @@ const NOT_FOUND = { kind: 'notice', title: 'Request not found', body: "This link
 
 export function RequestPageContent() {
   const token = usePathToken('request');
+  const pk = useHashParam('pk');
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -43,7 +45,9 @@ export function RequestPageContent() {
     return () => controller.abort();
   }, [token, attempt]);
 
-  if (view.kind === 'loading') return <section className="hero hero-tight"><p className="lede">Loading…</p></section>;
+  if (view.kind === 'loading' || (view.kind === 'open' && view.info.sealed && pk === null)) {
+    return <section className="hero hero-tight"><p className="lede">Loading…</p></section>;
+  }
   if (view.kind === 'notice') {
     return (
       <section className="hero hero-tight">
@@ -54,9 +58,7 @@ export function RequestPageContent() {
     );
   }
   // Sealed requests carry the requester's public key in the fragment, which the server never sees.
-  const sealedTo = view.info.sealed
-    ? new URLSearchParams(window.location.hash.slice(1)).get('pk')
-    : null;
+  const sealedTo = view.info.sealed ? pk || null : null;
   if (view.info.sealed && !sealedTo) {
     return (
       <section className="hero hero-tight">

@@ -50,8 +50,8 @@ export default function ShareWifiPasswordPage() {
           a: 'For most homes, a guest network with its own password is the safest setup, because guests never get onto the network your own devices use. Then share that guest password with a one-time link, so it is not left in chats, emails or on a card by the router.',
         },
         {
-          q: 'Why not use a QR code?',
-          a: 'A QR code works well for people in the room. A one-time link is for people who are not there yet: a babysitter, a holiday-rental guest or a visitor arriving later.',
+          q: 'Why not put a printed QR code on the wall?',
+          a: 'A printed Wi-Fi QR code stays valid forever for anyone who photographs it. Cinderpass gives you both: a built-in QR code on your screen that works once for someone in the room, and a link you can send to guests or a babysitter before they arrive.',
         },
         {
           q: 'What happens after my guest opens the link?',

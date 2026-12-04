@@ -1,8 +1,8 @@
 import { randomBytes } from 'crypto';
-import { logRouteError, requireStore, validateCiphertextPayload } from '@/lib/api';
+import { logRouteError, requireStore, validateCiphertextPayload, validatePassphraseProof } from '@/lib/api';
 import { checkRateLimit, getIp, rateLimitResponse, type RateLimiters } from '@/lib/ratelimit';
 import {
-  createRequest, createSecret, destroySecret, getRequest, getSecretMetadata, requestForOwner, revealSecret,
+  createRequest, createSecret, destroyRequest, destroySecret, getRequest, getSecretMetadata, requestForOwner, revealSecret,
   secretStatus, submitSealedAnswer, submitToRequest, type ClosedReason,
 } from '@/lib/store';
 import { addHours, getBaseUrl, sanitizeNote } from '@/lib/utils';
@@ -14,11 +14,48 @@ const json = (body: unknown, status = 200) =>
 const TTL_HOURS = [1, 24, 168];
 const ttl = (value: unknown) => (TTL_HOURS.includes(Number(value)) ? Number(value) : 24);
 
+// Enough for a 64 KiB base64 ciphertext plus metadata, while rejecting multi-MB abuse early.
+const MAX_BODY_BYTES = 100 * 1024;
+
 class BadRequest extends Error {}
 
-async function readJson<T>(request: Request): Promise<Partial<T>> {
+async function readBodyText(request: Request, maxBytes = MAX_BODY_BYTES): Promise<string> {
+  const declared = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new BadRequest('Request body exceeds maximum allowed size');
+  }
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
   try {
-    const body = await request.json();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new BadRequest('Request body exceeds maximum allowed size');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
+async function readJson<T>(request: Request, options: { allowEmpty?: boolean } = {}): Promise<Partial<T>> {
+  const raw = await readBodyText(request);
+  if (!raw && options.allowEmpty) return {};
+  try {
+    const body = JSON.parse(raw);
     if (body && typeof body === 'object' && !Array.isArray(body)) return body as Partial<T>;
   } catch { /* fall through */ }
   throw new BadRequest('Request body must be a JSON object');
@@ -45,18 +82,17 @@ function parseSecretBody(body: Partial<SecretBody>) {
   const payloadError = validateCiphertextPayload(body.ciphertext, body.iv);
   if (payloadError) throw new BadRequest(payloadError);
   const passphraseRequired = body.passphraseRequired === true;
-  const passphraseSalt = str(body.passphraseSalt) ?? null;
-  const passphraseVerifier = str(body.passphraseVerifier) ?? null;
-  if (passphraseRequired && (!passphraseSalt || !passphraseVerifier)) {
-    throw new BadRequest('passphrase proof is required');
+  if (passphraseRequired) {
+    const proofError = validatePassphraseProof(body.passphraseSalt, body.passphraseVerifier);
+    if (proofError) throw new BadRequest(proofError);
   }
   return {
     ciphertext: body.ciphertext as string,
     iv: body.iv as string,
     note: sanitizeNote(str(body.note)),
     passphraseRequired,
-    passphraseSalt,
-    passphraseVerifier,
+    passphraseSalt: passphraseRequired ? (body.passphraseSalt as string) : null,
+    passphraseVerifier: passphraseRequired ? (body.passphraseVerifier as string) : null,
   };
 }
 
@@ -117,7 +153,14 @@ export const secretMetadataHandler = route('retrieve', 'RATE_LIMIT_20', async (_
 // Passphrase guesses are capped per secret by the store's lockout; this limit only
 // bounds how fast one client can hit the endpoint.
 export const revealSecretHandler = route('reveal', 'RATE_LIMIT_20', async (request, id) => {
-  const body = await request.json().catch(() => ({})) as { passphraseVerifier?: unknown };
+  const raw = await readBodyText(request, 4096);
+  let body: { passphraseVerifier?: unknown } = {};
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) body = parsed as { passphraseVerifier?: unknown };
+    } catch { /* treat malformed optional body as empty */ }
+  }
   const candidate = str(body?.passphraseVerifier);
   const verifier = candidate && candidate.length <= 128 ? candidate : null;
   const result = await revealSecret(id, verifier);
@@ -191,12 +234,31 @@ export const openAnswerHandler = route('answer', 'RATE_LIMIT_20', async (request
   const result = await requestForOwner(requestToken, ownerToken, true);
   switch (result.state) {
     case 'missing': return json({ error: 'Request not found' }, 404);
-    case 'closed': return json({ error: result.reason === 'opened' ? 'The answer was already opened' : 'Request has expired' }, 410);
+    case 'closed': return json({
+      error: result.reason === 'opened'
+        ? 'The answer was already opened'
+        : result.reason === 'destroyed'
+          ? 'Request was cancelled'
+          : 'Request has expired',
+    }, 410);
     case 'forbidden': return json({ error: 'Only the person who made this request can open the answer' }, 403);
     case 'waiting': return json({ error: 'No answer yet' }, 409);
     case 'answered': return json({ error: 'No answer yet' }, 409); // not returned when opening
   }
   return json(result.answer);
+});
+
+export const destroyRequestHandler = route('request-destroy', 'RATE_LIMIT_20', async (request, requestToken) => {
+  const ownerToken = token((await readJson<{ ownerToken: string }>(request)).ownerToken);
+  if (!ownerToken) throw new BadRequest('ownerToken is required');
+  const result = await destroyRequest(requestToken, ownerToken);
+  switch (result.state) {
+    case 'missing': return json({ error: 'Request not found' }, 404);
+    case 'closed': return json({ error: 'Request is already closed' }, 410);
+    case 'no_token': return json({ error: 'This request cannot be cancelled via token' }, 409);
+    case 'forbidden': return json({ error: 'Only the person who made this request can cancel it' }, 403);
+  }
+  return json({ destroyed: true });
 });
 
 const MAX_STATUS_ITEMS = 25;

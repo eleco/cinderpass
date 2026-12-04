@@ -1,6 +1,6 @@
 import { securityHeaders } from '@/lib/security-headers';
 import {
-  createRequestHandler, createSecretHandler, destroySecretHandler, openAnswerHandler, requestMetadataHandler,
+  createRequestHandler, createSecretHandler, destroyRequestHandler, destroySecretHandler, openAnswerHandler, requestMetadataHandler,
   revealSecretHandler, secretMetadataHandler, statusHandler, submitToRequestHandler, type Handler,
 } from './api';
 import type { Env } from './env';
@@ -22,6 +22,7 @@ const routes: { method: string; pattern: RegExp; handler: Handler }[] = [
   { method: 'GET', pattern: new RegExp(`^/api/requests/${PARAM}$`), handler: requestMetadataHandler },
   { method: 'POST', pattern: new RegExp(`^/api/requests/${PARAM}/submit$`), handler: submitToRequestHandler },
   { method: 'POST', pattern: new RegExp(`^/api/requests/${PARAM}/answer$`), handler: openAnswerHandler },
+  { method: 'POST', pattern: new RegExp(`^/api/requests/${PARAM}/destroy$`), handler: destroyRequestHandler },
   { method: 'POST', pattern: /^\/api\/status$/, handler: statusHandler },
 ];
 

@@ -10,6 +10,8 @@ const { POST } = secrets;
 
 const VALID_IV = btoa(String.fromCharCode(...new Array(12).fill(0)));
 const VALID_CT = btoa('encrypted payload');
+const VALID_SALT = `v2.${Buffer.alloc(16).toString('base64')}`;
+const VALID_VERIFIER = Buffer.alloc(32, 1).toString('base64');
 
 function makeRequest(body: Record<string, unknown>) {
   return new Request('http://localhost/api/secrets', {
@@ -87,17 +89,64 @@ describe('POST /api/secrets', () => {
     expect(storeMock.createSecret).not.toHaveBeenCalled();
   });
 
-  it('accepts passphrase with salt and verifier', async () => {
+  it('accepts passphrase with valid v2 salt and 32-byte verifier', async () => {
     const res = await POST(makeRequest({
       ciphertext: VALID_CT,
       iv: VALID_IV,
       passphraseRequired: true,
-      passphraseSalt: 'somesalt==',
-      passphraseVerifier: 'someverifier==',
+      passphraseSalt: VALID_SALT,
+      passphraseVerifier: VALID_VERIFIER,
     }) as never);
 
     expect(res.status).toBe(200);
-    expect(stored()).toMatchObject({ passphraseRequired: true, passphraseSalt: 'somesalt==', passphraseVerifier: 'someverifier==' });
+    expect(stored()).toMatchObject({ passphraseRequired: true, passphraseSalt: VALID_SALT, passphraseVerifier: VALID_VERIFIER });
+  });
+
+  it('rejects malformed or oversized passphraseSalt and passphraseVerifier', async () => {
+    const badSalt = await POST(makeRequest({
+      ciphertext: VALID_CT,
+      iv: VALID_IV,
+      passphraseRequired: true,
+      passphraseSalt: 'A'.repeat(50_000),
+      passphraseVerifier: VALID_VERIFIER,
+    }) as never);
+    expect(badSalt.status).toBe(400);
+    expect((await badSalt.json()).error).toContain('passphraseSalt');
+
+    const badVerifier = await POST(makeRequest({
+      ciphertext: VALID_CT,
+      iv: VALID_IV,
+      passphraseRequired: true,
+      passphraseSalt: VALID_SALT,
+      passphraseVerifier: 'not-a-32-byte-verifier',
+    }) as never);
+    expect(badVerifier.status).toBe(400);
+    expect((await badVerifier.json()).error).toContain('passphraseVerifier');
+    expect(storeMock.createSecret).not.toHaveBeenCalled();
+  });
+
+  it('drops stray passphraseSalt/passphraseVerifier when passphraseRequired is false', async () => {
+    const res = await POST(makeRequest({
+      ciphertext: VALID_CT,
+      iv: VALID_IV,
+      passphraseRequired: false,
+      passphraseSalt: 'junk',
+      passphraseVerifier: 'junk',
+    }) as never);
+    expect(res.status).toBe(200);
+    expect(stored()).toMatchObject({ passphraseRequired: false, passphraseSalt: null, passphraseVerifier: null });
+  });
+
+  it('rejects request bodies exceeding 100 KiB', async () => {
+    const huge = new Request('http://localhost/api/secrets', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ciphertext: VALID_CT, iv: VALID_IV, extra: 'x'.repeat(110_000) }),
+    });
+    const res = await POST(huge as never);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain('maximum allowed size');
+    expect(storeMock.createSecret).not.toHaveBeenCalled();
   });
 
   it('truncates note to 140 characters', async () => {

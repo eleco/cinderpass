@@ -9,6 +9,7 @@ export const storeMock = {
   destroySecret: vi.fn(),
   createRequest: vi.fn(),
   getRequest: vi.fn(),
+  destroyRequest: vi.fn(),
   submitToRequest: vi.fn(),
   submitSealedAnswer: vi.fn(),
   requestForOwner: vi.fn(),

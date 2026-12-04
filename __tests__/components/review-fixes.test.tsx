@@ -1,14 +1,20 @@
 // @vitest-environment jsdom
 // Behaviours found missing by the post-launch review of the redesign.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { PasswordGenerator } from '@/components/PasswordGenerator';
 import { Outbox } from '@/components/Outbox';
-import { SecretCreateForm, SecretReader } from '@/components/forms';
+import { RequestSubmitForm, SecretCreateForm, SecretReader, SecretReaderFromPath, SecretRequestForm } from '@/components/forms';
+import { RequestPageContent } from '@/components/RequestPageContent';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SendBox } from '@/components/SendBox';
 import { ArchitectureMap } from '@/components/ArchitectureMap';
+import { JsonLd } from '@/components/JsonLd';
+import OTSAlternativesPage from '@/app/secret-sharing-tools/page';
+import { MAX_SECRET_BYTES } from '@/lib/api';
+import { createSecretMaterial } from '@/lib/crypto';
 import { OUTBOX_EVENT, listRequests, rememberRequest } from '@/lib/outbox';
+import { createPassphraseProof } from '@/lib/passphrase';
 import { createRequestKeys, sealAnswer } from '@/lib/sealed';
 
 const DAY = 24 * 3600_000;
@@ -24,7 +30,13 @@ function mockApi(routes: Record<string, (body: Record<string, unknown>) => [numb
   return fetcher;
 }
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); localStorage.clear(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+  window.history.replaceState(null, '', '/');
+});
 
 describe('password generator', () => {
   it('keeps the send form in step with the password on screen', async () => {
@@ -160,9 +172,182 @@ describe('tabs', () => {
 });
 
 describe('architecture page', () => {
-  it('shows #k as code, not with markdown backticks', () => {
+  it('shows #k and #pk as code, documents Passphrase v2 and Sealed requests, and leaves no raw backticks', () => {
     const { container } = render(<ArchitectureMap />);
     expect(container.textContent).not.toContain('`');
     expect(within(container).getAllByText('#k', { selector: 'code' }).length).toBeGreaterThan(0);
+    expect(within(container).getAllByText('#pk', { selector: 'code' }).length).toBeGreaterThan(0);
+    expect(screen.getByText('Passphrase v2 (no offline oracle)')).toBeTruthy();
+    expect(screen.getByText('Sealed requests (public-key return)')).toBeTruthy();
+  });
+});
+
+describe('JsonLd', () => {
+  it('escapes < so script-closing sequences cannot break out of application/ld+json', () => {
+    const { container } = render(<JsonLd data={{ text: '</script><script>alert(1)</script>' }} />);
+    const script = container.querySelector('script[type="application/ld+json"]')!;
+    expect(script.innerHTML).not.toContain('</script>');
+    expect(script.innerHTML).toContain('\\u003c/script>');
+  });
+});
+
+describe('UX and clipboard polish', () => {
+  it('refuses a /secret/:id link missing #k upfront, and recovers on hashchange', async () => {
+    const fetcher = mockApi({
+      '/api/retrieve/abc': () => [200, { passphraseRequired: false, passphraseSalt: null, note: 'Door' }],
+    });
+    window.history.replaceState(null, '', '/secret/abc');
+    render(<SecretReaderFromPath />);
+    expect(await screen.findByText('This link is incomplete')).toBeTruthy();
+    expect(fetcher).not.toHaveBeenCalled();
+
+    await act(async () => {
+      window.history.replaceState(null, '', '/secret/abc#k=somekey');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(await screen.findByText('Door')).toBeTruthy();
+  });
+
+  it('recovers a truncated /request/:token link when #pk arrives via hashchange', async () => {
+    const keys = await createRequestKeys();
+    mockApi({
+      '/api/requests/tok': () => [200, { state: 'open', label: 'Gate code', note: null, expiresAt: new Date(Date.now() + DAY).toISOString(), sealed: true }],
+    });
+    window.history.replaceState(null, '', '/request/tok');
+    render(<RequestPageContent />);
+    expect(await screen.findByRole('heading', { name: 'This link is incomplete' })).toBeTruthy();
+
+    await act(async () => {
+      window.history.replaceState(null, '', `/request/tok#pk=${encodeURIComponent(keys.publicKey)}`);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(await screen.findByLabelText('Your answer')).toBeTruthy();
+  });
+
+  it('disables browser password autofill and opens via Enter key on passphrase input', async () => {
+    const proof = await createPassphraseProof('secret-pass');
+    const encrypted = await createSecretMaterial('hello-enter', proof.keyMask);
+    window.history.replaceState(null, '', `/secret/abc#k=${encodeURIComponent(encrypted.keyFragment)}`);
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        return { status: 200, ok: true, json: async () => ({ ciphertext: encrypted.ciphertext, iv: encrypted.iv, note: null }) };
+      }
+      return { status: 200, ok: true, json: async () => ({ passphraseRequired: true, passphraseSalt: proof.salt, note: null }) };
+    }));
+    render(<SecretReader id="abc" />);
+    const input = await screen.findByLabelText('Enter the password they gave you');
+    expect(input.getAttribute('autocomplete')).toBe('off');
+    expect(input.hasAttribute('data-1p-ignore')).toBe(true);
+
+    fireEvent.change(input, { target: { value: 'secret-pass' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(screen.getByRole('button', { name: /Tap again to open/ })).toBeTruthy();
+    fireEvent.submit(input.closest('form')!);
+    expect(await screen.findByText('hello-enter')).toBeTruthy();
+  });
+
+  it('refuses secrets and answers over the 64 KB limit before encrypting or uploading', () => {
+    const fetcher = mockApi({});
+    const tooBig = 'x'.repeat(MAX_SECRET_BYTES + 1);
+    render(<SecretCreateForm />);
+    fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: tooBig } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
+    expect(screen.getByText(/over the 64 KB limit/)).toBeTruthy();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('refuses whitespace-only request answers without burning the request link', () => {
+    const fetcher = mockApi({});
+    render(<RequestSubmitForm token="tok" label="Gate code" note={null} expired={false} expiresAt={new Date(Date.now() + DAY).toISOString()} />);
+    fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: '   \n  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send privately' }));
+    expect(screen.getByText('Write your answer first.')).toBeTruthy();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('shows a helpful fallback message instead of an unhandled rejection when clipboard fails', async () => {
+    mockApi({ '/api/secrets': () => [200, { url: 'http://x/secret/abc', id: 'abc', destroyToken: 'd'.repeat(64) }] });
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
+    render(<SecretCreateForm />);
+    fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: 'hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy link' }));
+    expect(await screen.findByText(/Could not copy automatically/)).toBeTruthy();
+  });
+
+  it('lets the requester cancel a newly created request link right from the form', async () => {
+    const fetcher = mockApi({
+      '/api/requests': () => [200, { requestUrl: 'http://x/request/tok', token: 'tok' }],
+      '/api/requests/tok/destroy': () => [200, { destroyed: true }],
+    });
+    const heard = vi.fn();
+    window.addEventListener(OUTBOX_EVENT, heard);
+    render(<SecretRequestForm />);
+    fireEvent.change(screen.getByLabelText('What are you asking for?'), { target: { value: 'Gate code' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create request link' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
+    expect(await screen.findByText('Request cancelled. The link no longer works.')).toBeTruthy();
+    expect(fetcher.mock.calls.some(([url]) => url === '/api/requests/tok/destroy')).toBe(true);
+    expect(heard).toHaveBeenCalledTimes(2);
+    window.removeEventListener(OUTBOX_EVENT, heard);
+  });
+
+  it('toggles an inline SVG QR code and collapses it when a new link is created', async () => {
+    let count = 0;
+    mockApi({
+      '/api/secrets': () => [200, { url: `http://x/secret/s${++count}`, id: `s${count}`, destroyToken: 'd'.repeat(64) }],
+    });
+    render(<SecretCreateForm />);
+    fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: 'wifi-pass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
+
+    const qrBtn = await screen.findByRole('button', { name: 'QR code' });
+    expect(qrBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('img', { name: 'QR code for this link' })).toBeNull();
+
+    fireEvent.click(qrBtn);
+    expect(qrBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('img', { name: 'QR code for this link' })).toBeTruthy();
+
+    // Creating a second secret resets the QR panel back to collapsed.
+    fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: 'second-pass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'QR code' }).getAttribute('aria-expanded')).toBe('false'));
+    expect(screen.queryByRole('img', { name: 'QR code for this link' })).toBeNull();
+  });
+
+  it('uses navigator.share when supported and ignores user-cancelled share sheets', async () => {
+    mockApi({ '/api/secrets': () => [200, { url: 'http://x/secret/abc', id: 'abc', destroyToken: 'd'.repeat(64) }] });
+    const shareSpy = vi.fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(Object.assign(new Error('cancelled'), { name: 'AbortError' }))
+      .mockRejectedValueOnce(new Error('failed'));
+    Object.assign(navigator, { share: shareSpy });
+
+    render(<SecretCreateForm initial={{ text: '4821', title: 'Door code' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
+    const shareBtn = await screen.findByRole('button', { name: 'Share link' });
+
+    fireEvent.click(shareBtn);
+    await waitFor(() => expect(shareSpy).toHaveBeenCalledTimes(1));
+    expect(shareSpy.mock.calls[0][0]).toMatchObject({
+      title: 'Door code',
+      url: expect.stringMatching(/^http:\/\/x\/secret\/abc#k=/),
+    });
+
+    // User dismissing the native sheet (AbortError) shows no error.
+    fireEvent.click(shareBtn);
+    await waitFor(() => expect(shareSpy).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/Could not open the share menu/)).toBeNull();
+
+    // A genuine failure offers a helpful fallback.
+    fireEvent.click(shareBtn);
+    expect(await screen.findByText(/Could not open the share menu/)).toBeTruthy();
+  });
+
+  it('includes QR code support in the secret-sharing tools comparison table', () => {
+    render(<OTSAlternativesPage />);
+    expect(screen.getByRole('columnheader', { name: 'QR code' })).toBeTruthy();
+    expect(screen.getByText('✓ + share sheet')).toBeTruthy();
   });
 });

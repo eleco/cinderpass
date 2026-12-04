@@ -22,14 +22,6 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(27, 34, 51, 0.06);
   --shadow-pop: 0 14px 40px rgba(27, 34, 51, 0.16);
   --logo-hole: var(--bg);
-
-  /* Older names, kept pointing at the new palette until every page is restyled. */
-  --bg-strong: var(--track);
-  --surface-strong: var(--surface);
-  --surface-soft: var(--surface);
-  --accent-2: var(--accent-strong);
-  --accent-3: var(--accent-strong);
-  --accent-deep: var(--text);
 }
 
 :root[data-theme="dark"] {
@@ -240,6 +232,25 @@ button:disabled {
 }
 
 .copy-row, .button-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+
+.qr-panel {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--track);
+  text-align: center;
+}
+.qr-svg {
+  display: block;
+  width: 196px;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
 
 /* ── Passphrase show/hide toggle ── */
 .passphrase-toggle {

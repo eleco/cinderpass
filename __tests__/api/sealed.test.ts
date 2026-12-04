@@ -4,7 +4,7 @@ import { ratelimitMock, storeMock } from '../mocks/store';
 vi.mock('@/lib/store', () => storeMock);
 vi.mock('@/lib/ratelimit', () => ratelimitMock);
 
-import { answer, requests, status, submit } from '../mocks/routes';
+import { answer, requestDestroy, requests, status, submit } from '../mocks/routes';
 import { createRequestKeys, sealAnswer } from '@/lib/sealed';
 
 const post = (url: string, body: unknown) =>
@@ -67,6 +67,33 @@ describe('sealed requests', () => {
     storeMock.requestForOwner.mockResolvedValue({ state: 'waiting', expiresAt: 1 });
     const res = await answer.POST(post('http://localhost/api/requests/tok/answer', { ownerToken: OWNER }), params('tok'));
     expect(res.status).toBe(409);
+  });
+
+  it('cancels a request only for its owner and reports closed states', async () => {
+    storeMock.destroyRequest.mockResolvedValueOnce({ state: 'destroyed' });
+    const ok = await requestDestroy.POST(post('http://localhost/api/requests/tok/destroy', { ownerToken: OWNER }), params('tok'));
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ destroyed: true });
+    expect(storeMock.destroyRequest).toHaveBeenCalledWith('tok', OWNER);
+
+    expect((await requestDestroy.POST(post('http://localhost/api/requests/tok/destroy', { ownerToken: 'short' }), params('tok'))).status).toBe(400);
+
+    storeMock.destroyRequest.mockResolvedValueOnce({ state: 'forbidden' });
+    expect((await requestDestroy.POST(post('http://localhost/api/requests/tok/destroy', { ownerToken: OWNER }), params('tok'))).status).toBe(403);
+
+    storeMock.destroyRequest.mockResolvedValueOnce({ state: 'missing' });
+    expect((await requestDestroy.POST(post('http://localhost/api/requests/tok/destroy', { ownerToken: OWNER }), params('tok'))).status).toBe(404);
+
+    storeMock.destroyRequest.mockResolvedValueOnce({ state: 'closed', reason: 'destroyed' });
+    expect((await requestDestroy.POST(post('http://localhost/api/requests/tok/destroy', { ownerToken: OWNER }), params('tok'))).status).toBe(410);
+
+    storeMock.destroyRequest.mockResolvedValueOnce({ state: 'no_token' });
+    expect((await requestDestroy.POST(post('http://localhost/api/requests/tok/destroy', { ownerToken: OWNER }), params('tok'))).status).toBe(409);
+
+    storeMock.requestForOwner.mockResolvedValueOnce({ state: 'closed', reason: 'destroyed' });
+    const closedAnswer = await answer.POST(post('http://localhost/api/requests/tok/answer', { ownerToken: OWNER }), params('tok'));
+    expect(closedAnswer.status).toBe(410);
+    expect((await closedAnswer.json()).error).toBe('Request was cancelled');
   });
 });
 

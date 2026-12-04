@@ -13,7 +13,7 @@ if (redisUrl) {
 
 import { getRedis } from '@/lib/redis';
 import {
-  createRequest, createSecret, destroySecret, getRequest, getSecretMetadata, requestForOwner, revealSecret,
+  createRequest, createSecret, destroyRequest, destroySecret, getRequest, getSecretMetadata, requestForOwner, revealSecret,
   secretStatus, submitSealedAnswer, submitToRequest,
 } from '@/lib/store';
 import { retrieve, secrets } from '../mocks/routes';
@@ -219,5 +219,26 @@ describe.skipIf(!redisUrl)('Redis store', () => {
     await new Promise((resolve) => setTimeout(resolve, 600));
     expect(await submitSealedAnswer(token, answer)).toBe('closed');
     expect(await requestForOwner(token, OWNER, false)).toEqual({ state: 'closed', reason: 'expired' });
+  });
+
+  it('cancels a sealed request only with its owner token, closing the link and deleting any unread answer', async () => {
+    const expiresAt = new Date(Date.now() + 3600_000);
+    const plain = await createRequest({ label: 'legacy', note: null, expiresAt });
+    expect(await destroyRequest(plain, OWNER)).toEqual({ state: 'no_token' });
+    expect(await destroyRequest('unknown', OWNER)).toEqual({ state: 'missing' });
+
+    const token = await createRequest({ label: 'Gate code', note: null, expiresAt, ownerToken: OWNER });
+    expect(await destroyRequest(token, 'x'.repeat(43))).toEqual({ state: 'forbidden' });
+    expect(await destroyRequest(token, OWNER)).toEqual({ state: 'destroyed' });
+    expect(await getRedis().exists(`request:${token}`)).toBe(0);
+    expect(await getRequest(token)).toEqual({ state: 'closed', reason: 'destroyed' });
+    expect(await submitSealedAnswer(token, answer)).toBe('closed');
+    expect(await requestForOwner(token, OWNER, false)).toEqual({ state: 'closed', reason: 'destroyed' });
+    expect(await destroyRequest(token, OWNER)).toEqual({ state: 'closed', reason: 'destroyed' });
+
+    const answered = await createRequest({ label: 'Pin', note: null, expiresAt, ownerToken: OWNER });
+    expect(await submitSealedAnswer(answered, answer)).toBe('submitted');
+    expect(await destroyRequest(answered, OWNER)).toEqual({ state: 'destroyed' });
+    expect(await getRedis().exists(`request:${answered}`)).toBe(0);
   });
 });
