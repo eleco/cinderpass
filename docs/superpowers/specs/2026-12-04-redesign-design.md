@@ -97,8 +97,8 @@ people to it.
   use-case pages keep their pre-filled templates, which do the same job.
 - **"Ask for one" tab:** shows the request form (what you're asking for; note and link lifetime
   under "More options"). The tab choice is not remembered.
-- **"More options":** opens automatically when a use-case page pre-fills a title, and stays open
-  once opened during a visit.
+- **"More options":** opens automatically when a use-case page pre-fills a title; it folds back up
+  when clicked again, keeping what was typed (changed after launch at the owner's request).
 - **Feature cards on landing pages:** become a plain two-column list without boxes; FAQs become
   a simple divider list (as on scrt.link).
 - **Architecture page diagram and the FAQ accordion:** restyled with the tokens, structure kept.

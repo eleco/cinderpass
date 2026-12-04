@@ -315,12 +315,14 @@ button.btn-confirm { background: var(--danger); color: var(--on-danger); }
 .check input { width: auto; accent-color: var(--accent); }
 
 /* ── FAQ page ── */
-.faq-stack { display: grid; gap: 36px; }
+.faq-stack { display: grid; gap: 44px; }
 .faq-heading {
-  margin: 0 0 10px;
-  font-family: var(--font-display), sans-serif;
-  font-size: 1.15rem;
-  color: var(--text);
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent-ink);
 }
 .faq-item { border-top: 1px solid var(--border); }
 .faq-item:last-child { border-bottom: 1px solid var(--border); }

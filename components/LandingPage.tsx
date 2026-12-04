@@ -14,7 +14,7 @@ const RELATED = [
   { slug: 'secure-password-sharing', label: 'Secure password sharing' },
   { slug: 'one-time-link', label: 'One-time links' },
   { slug: 'send-secret-message', label: 'Send a secret message' },
-  { slug: 'one-time-secret-alternatives', label: 'One-Time Secret alternatives' },
+  { slug: 'one-time-secret-alternatives', label: 'Compare secret-sharing tools' },
 ];
 
 type Faq = { q: string; a: string };

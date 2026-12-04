@@ -299,10 +299,10 @@ export function SecretRequestForm() {
       {status ? <p className={`small ${isError ? 'error' : 'muted'}`}>{status}</p> : null}
       {requestUrl ? (
         <div className="output stack">
-          <div className="badge">Send this link to them</div>
-          <p className="small muted" style={{ margin: 0 }}>
-            Their answer comes back here, under "Your links", and only this browser can open it.
-          </p>
+          <div className="notice-instruction">
+            Your request link is ready. Send it to them by text, email or chat. Their answer comes back
+            here, under &ldquo;Your links&rdquo;, and only this browser can open it.
+          </div>
           <div className="code">{requestUrl}</div>
           <button type="button" className="secondary" onClick={() => copy(requestUrl)}>
             {copied ? '✓ Copied' : 'Copy link'}

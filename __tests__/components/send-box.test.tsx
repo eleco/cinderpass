@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { SendBox } from '@/components/SendBox';
-import { SecretCreateForm } from '@/components/forms';
+import { SecretCreateForm, SecretRequestForm } from '@/components/forms';
 
 afterEach(cleanup);
 
@@ -39,6 +39,18 @@ describe('SendBox', () => {
     expect(more.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByLabelText('Extra password (optional)')).toBeTruthy();
     expect(screen.getByLabelText('Delete if not opened within')).toBeTruthy();
+  });
+
+  it('folds "More options" back up and keeps what was typed', () => {
+    render(<SendBox />);
+    const more = screen.getAllByRole('button', { name: 'More options' })[0];
+    fireEvent.click(more);
+    fireEvent.change(screen.getByLabelText('Title (optional)'), { target: { value: 'Gate' } });
+    fireEvent.click(more);
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByLabelText('Title (optional)')).toBeNull();
+    fireEvent.click(more);
+    expect((screen.getByLabelText('Title (optional)') as HTMLInputElement).value).toBe('Gate');
   });
 
   it('has no idea chips', () => {

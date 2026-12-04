@@ -1,16 +1,13 @@
 import { pageMetadata } from '@/lib/metadata';
-import { JsonLd } from '@/components/JsonLd';
-import { getConfiguredBaseUrl } from '@/lib/utils';
 import { PageShell } from '@/components/PageShell';
 
 export const metadata = pageMetadata({
-  title: 'One-Time Secret Alternatives in 2026',
+  title: 'Secret-Sharing Tools Compared in 2026',
   description:
-    'Comparing 11 One-Time Secret alternatives: 1time.io, Password Pusher, Yopass, PrivateBin, Bitwarden Send, 1Password, SnapPass, Hemmelig, scrt.link, Doppler Share and Cinderpass. Encryption, features and honest trade-offs.',
+    'Comparing 12 tools for sending a password or secret as a self-destructing link: One-Time Secret, 1time.io, Password Pusher, Yopass, PrivateBin, Bitwarden Send, 1Password, SnapPass, Hemmelig, scrt.link, Doppler Share and Cinderpass. Encryption, features and honest trade-offs.',
   path: '/one-time-secret-alternatives',
 });
 
-const base = getConfiguredBaseUrl();
 
 // true = ✓, false = –, null = the tool's documentation does not say, string = shown as written.
 type Cell = boolean | null | string;
@@ -37,58 +34,10 @@ const COMPARISON: Row[] = [
 
 const cell = (value: Cell) => (typeof value === 'string' ? value : value === null ? 'Not documented' : value ? '✓' : '–');
 
-const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  url: `${base}/one-time-secret-alternatives`,
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'Is One-Time Secret secure?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'One-Time Secret encrypts secrets at rest on its servers, so it is more secure than sending plaintext over email or Slack. However, the server receives your secret in plaintext over TLS and performs the encryption itself — meaning the server holds the decryption capability. This is server-side encryption, not end-to-end encryption.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Can One-Time Secret read my secrets?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes, in principle. One-Time Secret uses server-side encryption. The plaintext secret travels to their server over TLS, where it is encrypted for storage. Because the server performs the encryption, it also holds the ability to decrypt. Their own documentation states: "Your secrets are securely encrypted on our servers." This differs from tools like Yopass, PrivateBin, Bitwarden Send, and Cinderpass, which encrypt in the browser before any data reaches the server.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'What is the difference between One-Time Secret and Yopass?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yopass encrypts secrets in the browser using PGP/AES-256 before they reach the server, so the server never holds the decryption key. One-Time Secret encrypts on the server, meaning the server can decrypt. Both burn the secret on first read, but Yopass has a stronger confidentiality guarantee against a compromised or malicious server.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'What is the best free One-Time Secret alternative?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'For browser-side encryption with no account required, Cinderpass, 1time.io and Yopass are the strongest free alternatives. 1time.io adds file sharing, a CLI and a browser extension. Cinderpass is built for non-technical recipients, shows the sender when a secret was opened, locks a secret after five wrong passphrases, and seals request answers to a key only the requester holds. Both have a request flow whose answer comes back to you. All options listed here are free for basic use.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Can I self-host a One-Time Secret alternative?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes. Yopass, PrivateBin, 1time.io, Password Pusher, SnapPass and Cinderpass are all open source and self-hostable. PrivateBin is the most widely self-hosted option; 1time.io and Password Pusher ship Docker images. Hemmelig can also be self-hosted, but its repository was archived in October 2026 and its licence is source-available rather than open source. Cinderpass is a static site plus a small Cloudflare Worker and an Upstash Redis database, and deploys to a free Cloudflare account.',
-      },
-    },
-  ],
-};
 
 export default function OTSAlternativesPage() {
   return (
     <PageShell width="wide">
-      <JsonLd data={faqSchema} />
       <article className="prose">
 
           {/* Header */}
@@ -97,19 +46,19 @@ export default function OTSAlternativesPage() {
               Guide · Updated 2026
             </div>
             <h1>
-              One-Time Secret alternatives in 2026
+              Secret-sharing tools compared, 2026
             </h1>
             <p className="lede">
-              One-Time Secret popularised the burn-after-read category in 2012. Since then, the encryption
-              model has moved on. Here is an honest comparison of the best alternatives — what each one
-              actually does with your secret, verified from source code and documentation.
+              Twelve tools that send a password or secret as a link that self-destructs, compared
+              honestly: where the encryption happens and what each one actually does with your secret,
+              verified from source code and documentation.
             </p>
           </header>
 
           {/* Why people look */}
           <section>
             <h2>
-              Why people look for alternatives
+              Why the encryption model matters
             </h2>
             <p>
               One-Time Secret remains the most recognised tool in this category and still works well for
@@ -203,21 +152,6 @@ export default function OTSAlternativesPage() {
               <li><strong>Server-side encryption is acceptable and you want the most battle-tested option →</strong> One-Time Secret</li>
               <li><strong>You are sending to someone non-technical, or want open-source code you can verify against the deployed build →</strong> Cinderpass</li>
             </ul>
-          </section>
-
-          {/* FAQ */}
-          <section>
-            <h2>
-              Frequently asked questions
-            </h2>
-            <div>
-              {faqSchema.mainEntity.map((item) => (
-                <div key={item.name}>
-                  <h3>{item.name}</h3>
-                  <p>{item.acceptedAnswer.text}</p>
-                </div>
-              ))}
-            </div>
           </section>
 
           {/* CTA */}
