@@ -168,8 +168,8 @@ After deploying, run `npm run check:live` and, for the full flows,
 `PREVIEW_URL=https://www.cinderpass.com npx vitest run __tests__/e2e`.
 
 The build bakes in the commit SHA (from `git rev-parse HEAD`, or `GITHUB_SHA` /
-`WORKERS_CI_COMMIT_SHA` in CI), shown in the footer and at `/api/version`. Analytics variables
-(`ANALYTICS_*`) are also read at build time. With Cloudflare Workers Builds (Git integration),
+`WORKERS_CI_COMMIT_SHA` in CI), shown in the footer and at `/api/version`. With Cloudflare
+Workers Builds (Git integration),
 set the build command to `npm run build`, the deploy command to `npx wrangler deploy`, and
 `APP_URL` as a build variable. There are no migrations or scheduled jobs.
 
@@ -221,31 +221,3 @@ rate-limiting rule on `/api/` in the Cloudflare dashboard, which blocks before t
 
 MIT
 
-
-## Optional informational-page analytics
-
-Analytics is off by default. Configure `ANALYTICS_SCRIPT_URL`, `ANALYTICS_SITE_ID`, and
-`ANALYTICS_SITE_ORIGIN` in your hosting provider's **production** environment, then rebuild
-and deploy. The origin must exactly match the canonical HTTPS origin with no trailing slash.
-Keep actual values in deployment settings or an ignored local environment file; commit only
-empty examples. Forks and self-hosted installations remain untracked unless their operators opt in.
-
-The local, auditable component sends pageviews directly to `/api/site-events` on the configured
-script URL's origin. It does **not** load or execute that remote script. Collection is limited to
-`/architecture`, `/faq`, `/one-time-link`, `/one-time-secret-alternatives`,
-`/secure-password-sharing`, and `/send-secret-message`. The homepage (which contains the creation
-forms), `/secret/*`, `/request/*`, API routes, and all unknown routes are excluded. This means the
-dashboard measures informational-page traffic, not total product usage or conversions.
-
-Only the configured site ID, random event UUID, allowlisted pathname, and external referring
-hostname are sent, plus optional bounded `utm_source`, `utm_medium`, and `utm_campaign`
-labels. `utm_id`, `utm_term`, `utm_content`, other query parameters, fragments, form
-values, internal referrers, cookies, and browser storage are excluded. Do not put personal data in
-campaign labels. Device/browser/OS categories may be inferred from request headers without storing
-raw User-Agent strings. Global Privacy Control disables collection. The recipient still receives
-normal network metadata such as the visitor's IP and User-Agent. Production CSP permits the
-collector connection only on informational pages; sensitive pages retain `connect-src 'self'`.
-
-Configuration is absent from committed source, but the rendered configuration and collection
-requests are visible to visitors. The site ID is a public collection identifier, not dashboard
-access credentials. Update your deployment's privacy information to describe enabled analytics.
