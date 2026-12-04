@@ -134,12 +134,28 @@ Production runs on Cloudflare Workers (`wrangler.jsonc`, Worker `cinderpass`, cu
 `www.cinderpass.com`). Everything except `/api/*`, `/secret/*` and `/request/*` is a static file
 from `out/`, served by Cloudflare without running the Worker. Redis is a standalone Upstash database.
 
-One-time setup:
+### Cloudflare dashboard settings
 
-1. Move the `cinderpass.com` DNS zone to Cloudflare (custom domains need the zone there), and add
-   a Redirect Rule from `cinderpass.com/*` to `https://www.cinderpass.com/${1}`.
+`wrangler.jsonc` covers the Worker, its assets, rate limits and the `www` custom domain. These
+zone settings are not managed by Wrangler; they live in the Cloudflare dashboard (zone
+`cinderpass.com`, nameservers at GoDaddy point to Cloudflare). Keep this list in sync with it:
+
+| Where | Setting |
+|---|---|
+| DNS → Records | `A  cinderpass.com  192.0.2.1`, **Proxied**: a placeholder so the root domain passes through Cloudflare for the redirect below; it never receives traffic |
+| DNS → Records | `www` is created by the Worker's custom domain on deploy; do not add it by hand |
+| DNS → Records | `TXT cinderpass.com "google-site-verification=…"` (Search Console) and `TXT _dmarc "v=DMARC1; p=quarantine; …"`, both DNS only |
+| Rules → Redirect Rules | "Root to www": wildcard `https://cinderpass.com/*` → `https://www.cinderpass.com/${1}`, 301, preserve query string |
+| SSL/TLS → Edge Certificates | **Always Use HTTPS**: on |
+| Security → WAF → Rate limiting rules | Optional: `/api/` paths, 30 requests per 10 s per IP, block 10 s; stops floods before the Worker runs |
+
+`npm run check:live` verifies the live site, including the redirects and HTTPS settings above.
+
+### One-time setup
+
+1. Recreate the dashboard settings above (and point the domain's nameservers at Cloudflare).
 2. `npx wrangler login`, then `npx wrangler secret put KV_REST_API_URL` and
-   `npx wrangler secret put KV_REST_API_TOKEN`.
+   `npx wrangler secret put KV_REST_API_TOKEN` (or pass them with `wrangler deploy --secrets-file`).
 
 Each deploy, from a clean checkout (for example `git worktree add --detach`) so Git-ignored
 local `.env*` files cannot change the build:
@@ -147,6 +163,9 @@ local `.env*` files cannot change the build:
 ```bash
 APP_URL=https://www.cinderpass.com npm run deploy
 ```
+
+After deploying, run `npm run check:live` and, for the full flows,
+`PREVIEW_URL=https://www.cinderpass.com npx vitest run __tests__/e2e`.
 
 The build bakes in the commit SHA (from `git rev-parse HEAD`, or `GITHUB_SHA` /
 `WORKERS_CI_COMMIT_SHA` in CI), shown in the footer and at `/api/version`. Analytics variables
