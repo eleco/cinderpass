@@ -1,6 +1,6 @@
 import { pageMetadata } from '@/lib/metadata';
 import { RequestPageContent } from '@/components/RequestPageContent';
-import { SiteFooter } from '@/components/SiteFooter';
+import { PageShell } from '@/components/PageShell';
 
 export const metadata = pageMetadata({
   title: 'Someone asked you for a secret',
@@ -10,13 +10,9 @@ export const metadata = pageMetadata({
 
 export default function RequestPage() {
   return (
-    <main className="dest-shell">
-      <div className="dest-container">
-        <div className="card" style={{ maxWidth: 680, margin: '0 auto' }}>
-          <RequestPageContent />
-        </div>
-        <SiteFooter />
-      </div>
-    </main>
+    <PageShell>
+      <RequestPageContent />
+      <p className="quiet-link"><a href="/architecture">How is this secure? →</a></p>
+    </PageShell>
   );
 }

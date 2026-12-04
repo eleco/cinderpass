@@ -1715,3 +1715,31 @@ button.mini-danger { color: var(--danger); }
   .steps li { display: flex; gap: 12px; align-items: flex-start; }
   .step-num { flex: none; margin: 0; }
 }
+
+/* ---- Recipient pages (redesign) ---- */
+.hero-tight { padding: 32px 0 20px; }
+.hero-tight h1 { font-size: clamp(1.7rem, 5vw, 2.2rem); }
+.surface-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+.tag-accent {
+  display: inline-block;
+  align-self: flex-start;
+  justify-self: start;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.btn-block { width: 100%; }
+.hint-line { margin: 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
+.hint-line a, .quiet-link a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+.quiet-link { margin: 22px 0 0; text-align: center; font-size: 0.88rem; }
+.request-note { margin: 10px 0 0; color: var(--muted); }

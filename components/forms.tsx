@@ -420,13 +420,7 @@ export function SecretReader({ id }: { id: string }) {
 
   return (
     <div className="stack">
-      {metaLoaded && preLabel && !revealed ? (
-        <div className="notice">
-          <div className="small muted" style={{ marginBottom: 4 }}>Title</div>
-          <strong>{preLabel}</strong>
-        </div>
-      ) : null}
-      <div className="notice small">You can only see this message once. Keep this page open until you've copied or noted it down.</div>
+      {metaLoaded && preLabel && !revealed ? <div className="tag-accent">{preLabel}</div> : null}
       {metaLoaded && passphraseRequired && !revealed ? <div>
         <label className="label" htmlFor="reveal-passphrase">
           Enter the password they gave you
@@ -438,9 +432,14 @@ export function SecretReader({ id }: { id: string }) {
           placeholder=""
         />
       </div> : null}
-      <button onClick={handleRevealClick} disabled={!metaLoaded || revealed || isRevealing} className={confirmPending ? 'btn-confirm' : ''}>
-        {confirmPending ? 'Tap again to open. You can only see it once' : 'Show the message'}
-      </button>
+      {revealed ? null : (
+        <>
+          <button onClick={handleRevealClick} disabled={!metaLoaded || isRevealing} className={`btn-block${confirmPending ? ' btn-confirm' : ''}`}>
+            {confirmPending ? 'Tap again to open. You can only see it once' : 'Show the message'}
+          </button>
+          {confirmPending ? null : <p className="hint-line">Tap twice, so chat previews can&rsquo;t open it.</p>}
+        </>
+      )}
       {confirmPending && !revealed ? (
         <button type="button" className="secondary" onClick={() => setConfirmPending(false)}>Cancel</button>
       ) : null}
@@ -450,19 +449,17 @@ export function SecretReader({ id }: { id: string }) {
       ) : null}
       {secret ? (
         <div className="output stack">
-          {label ? <div className="badge">{label}</div> : null}
+          {label ? <div className="tag-accent">{label}</div> : null}
           <div className="code">{secret}</div>
-          <button type="button" className="secondary" onClick={() => copy(secret)}>
+          <button type="button" className="secondary btn-block" onClick={() => copy(secret)}>
             {copied ? '✓ Copied' : 'Copy message'}
           </button>
         </div>
       ) : null}
       {secret ? (
-        <div className="notice">
-          <strong>Need to send something private too?</strong>{' '}
-          A password, a door code, where you left the key: <a href="/">create your own one-time link</a>.
-          Free, no account.
-        </div>
+        <p className="hint-line">
+          Need to send something private too? You can <a href="/">create your own one-time link</a>. Free, no account.
+        </p>
       ) : null}
     </div>
   );
@@ -567,10 +564,9 @@ export function RequestSubmitForm({
 
   return (
     <form className="stack" onSubmit={onSubmit}>
-      <div className="notice">
-        <strong>{label}</strong>
-        {note ? <div className="small muted" style={{ marginTop: 6 }}>{note}</div> : null}
-        <div className="small muted" style={{ marginTop: 6 }}>Expires {expiryLabel}</div>
+      <div>
+        <div className="tag-accent">{label}</div>
+        {note ? <p className="request-note">{note}</p> : null}
       </div>
       <div>
         <label className="label" htmlFor="answer-message">Your answer</label>
@@ -583,7 +579,8 @@ export function RequestSubmitForm({
           <p className="field-hint">They'll need it to open your answer. Tell them in person or by phone.</p>
         </div>
       )}
-      <button>Send privately</button>
+      <button className="btn-block">Send privately</button>
+      <p className="hint-line">Link works until {expiryLabel}.</p>
       {status ? <p className={`small ${isError ? 'error' : 'muted'}`}>{status}</p> : null}
       {doneUrl ? (
         <div className="output stack">

@@ -1,7 +1,6 @@
 import { pageMetadata } from '@/lib/metadata';
 import { SecretReaderFromPath } from '@/components/forms';
-import { SecurityExplainer } from '@/components/SecurityExplainer';
-import { SiteFooter } from '@/components/SiteFooter';
+import { PageShell } from '@/components/PageShell';
 
 export const metadata = pageMetadata({
   title: 'Someone sent you a secret',
@@ -11,19 +10,15 @@ export const metadata = pageMetadata({
 
 export default function SecretPage() {
   return (
-    <main className="dest-shell">
-      <div className="dest-container">
-        <div className="dest-brand">
-          <a href="/" className="badge badge-solid">Cinderpass</a>
-        </div>
-        <div className="card" style={{ maxWidth: 680, margin: '0 auto' }}>
-          <h1>Someone sent you a secret</h1>
-          <p className="muted">It can only be opened once. After that, it's deleted for good.</p>
-          <SecretReaderFromPath />
-        </div>
-        <SecurityExplainer />
-        <SiteFooter />
+    <PageShell>
+      <section className="hero hero-tight">
+        <h1>Someone sent you a secret</h1>
+        <p className="lede">It opens once, then it&rsquo;s deleted. Keep this page open until you&rsquo;ve noted it.</p>
+      </section>
+      <div className="surface-card">
+        <SecretReaderFromPath />
       </div>
-    </main>
+      <p className="quiet-link"><a href="/architecture">How is this secure? →</a></p>
+    </PageShell>
   );
 }

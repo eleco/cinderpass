@@ -39,14 +39,14 @@ export function RequestPageContent() {
     return () => controller.abort();
   }, [token, attempt]);
 
-  if (view.kind === 'loading') return <p className="muted">Loading…</p>;
+  if (view.kind === 'loading') return <section className="hero hero-tight"><p className="lede">Loading…</p></section>;
   if (view.kind === 'notice') {
     return (
-      <>
+      <section className="hero hero-tight">
         <h1>{view.title}</h1>
-        <p className="muted">{view.body}</p>
+        <p className="lede">{view.body}</p>
         {view.retry ? <button type="button" className="secondary" onClick={() => setAttempt((n) => n + 1)}>Try again</button> : null}
-      </>
+      </section>
     );
   }
   // Sealed requests carry the requester's public key in the fragment, which the server never sees.
@@ -55,16 +55,19 @@ export function RequestPageContent() {
     : null;
   if (view.info.sealed && !sealedTo) {
     return (
-      <>
+      <section className="hero hero-tight">
         <h1>This link is incomplete</h1>
-        <p className="muted">Part of the link is missing. Copy the whole link you were sent, including everything after the # sign.</p>
-      </>
+        <p className="lede">Part of the link is missing. Copy the whole link you were sent, including everything after the # sign.</p>
+      </section>
     );
   }
   return (
     <>
-      <h1>Someone asked you for a secret</h1>
-      <p className="muted">Your answer is locked on your device before it is sent. Only the person who asked can open it.</p>
+      <section className="hero hero-tight">
+        <h1>Someone asked you for a secret</h1>
+        <p className="lede">Your answer is locked on your device before it is sent. Only the person who asked can open it.</p>
+      </section>
+      <div className="surface-card">
       <RequestSubmitForm
         token={token!}
         label={view.info.label}
@@ -73,6 +76,7 @@ export function RequestPageContent() {
         expiresAt={view.info.expiresAt}
         sealedTo={sealedTo}
       />
+      </div>
     </>
   );
 }
