@@ -1,19 +1,58 @@
 :root {
-  --bg: #f9f1e4;
-  --bg-strong: #fde3bf;
-  --surface: rgba(255, 252, 247, 0.78);
-  --surface-strong: rgba(255, 255, 255, 0.94);
-  --surface-soft: rgba(255, 245, 232, 0.92);
-  --border: rgba(29, 35, 62, 0.12);
-  --text: #182033;
-  --muted: #667089;
-  --accent: #ff6b3d;
-  --accent-2: #17bebb;
-  --accent-3: #ffcf5a;
-  --accent-deep: #1b2559;
-  --danger: #c83f5c;
-  --success: #198f69;
-  --shadow: 0 24px 80px rgba(29, 35, 62, 0.12);
+  color-scheme: light;
+  --bg: #f7f4ee;
+  --bg-glow: linear-gradient(transparent, transparent);
+  --text: #1b2233;
+  --muted: #5d6474;
+  --surface: #ffffff;
+  --border: #e6e1d8;
+  --input-bg: #fcfbf8;
+  --input-border: #e2ddd3;
+  --track: #f2eee7;
+  --primary-bg: #1b2233;
+  --primary-text: #ffffff;
+  --accent: #e5483b;
+  --accent-strong: #ff7a45;
+  --accent-soft: #fbe9e4;
+  --accent-ink: #b8362b;
+  --success: #1f7a4d;
+  --danger: #b8362b;
+  --code-bg: #f2eee7;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(27, 34, 51, 0.06);
+  --shadow-pop: 0 14px 40px rgba(27, 34, 51, 0.16);
+  --logo-hole: var(--bg);
+
+  /* Older names, kept pointing at the new palette until every page is restyled. */
+  --bg-strong: var(--track);
+  --surface-strong: var(--surface);
+  --surface-soft: var(--surface);
+  --accent-2: var(--accent-strong);
+  --accent-3: var(--accent-strong);
+  --accent-deep: var(--text);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12151f;
+  --bg-glow: radial-gradient(ellipse at 50% -10%, rgba(255, 110, 60, 0.2), transparent 55%);
+  --text: #eef0f5;
+  --muted: #a9b0bf;
+  --surface: #1a1e2b;
+  --border: #2a3042;
+  --input-bg: #141824;
+  --input-border: #2f3548;
+  --track: #12151f;
+  --primary-bg: linear-gradient(135deg, #ff7a45, #e5483b);
+  --primary-text: #ffffff;
+  --accent: #ff8a5c;
+  --accent-strong: #ff7a45;
+  --accent-soft: rgba(255, 122, 69, 0.15);
+  --accent-ink: #ff9a70;
+  --success: #4cc38a;
+  --danger: #ff7b72;
+  --code-bg: #12151f;
+  --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
 * { box-sizing: border-box; }
@@ -22,17 +61,14 @@ html, body {
   padding: 0;
   margin: 0;
   min-height: 100%;
-  background:
-    radial-gradient(circle at 15% 15%, rgba(255, 107, 61, 0.20), transparent 26%),
-    radial-gradient(circle at 85% 18%, rgba(23, 190, 187, 0.22), transparent 22%),
-    linear-gradient(180deg, #fff9ef 0%, var(--bg) 48%, #fff7ec 100%);
-  color: var(--text);
-  font-family: var(--font-sans), sans-serif;
 }
 
 body {
   position: relative;
   overflow-x: hidden;
+  background: var(--bg-glow) no-repeat, var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans), sans-serif;
 }
 
 a { color: inherit; text-decoration: none; }
@@ -1349,3 +1385,22 @@ button.btn-confirm {
     width: 100%;
   }
 }
+
+/* Round icon button: theme switch, phone menu. */
+.icon-button {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--input-border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
+}
+.icon-button:hover { border-color: var(--muted); }

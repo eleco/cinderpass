@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
 import { getConfiguredBaseUrl } from '@/lib/utils';
 import { pageMetadata } from '@/lib/metadata';
+import { THEME_INIT_SCRIPT } from '@/lib/theme';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -30,8 +32,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // The theme script sets data-theme before React starts, so the server markup differs.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className={`${jakarta.variable} ${spaceGrotesk.variable}`}>
+        {/* Temporary until the shared header (plan Task 2) places it. */}
+        <div style={{ position: 'fixed', top: 12, right: 12, zIndex: 50 }}><ThemeToggle /></div>
         {children}
       </body>
     </html>

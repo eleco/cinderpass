@@ -316,3 +316,21 @@ test('five wrong guesses lock a secret, and the sender sees it and can delete an
   await expect(alarm).toContainText('Deleted by you');
   expectNeverSent(sender.traffic, 'sent by mistake', 'the plaintext');
 });
+
+test('the theme switch flips the colours and survives a reload without a flash', async ({ page }) => {
+  await page.goto('/');
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const before = await theme();
+  expect(before === 'light' || before === 'dark').toBe(true);
+  const colourBefore = await background();
+
+  await page.getByRole('button', { name: /Switch to (dark|light) mode/ }).click();
+  const chosen = before === 'light' ? 'dark' : 'light';
+  expect(await theme()).toBe(chosen);
+  expect(await background()).not.toBe(colourBefore);
+
+  // Set before the page draws: already right when the HTML has only just been parsed.
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  expect(await theme()).toBe(chosen);
+});
