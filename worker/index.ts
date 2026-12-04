@@ -32,6 +32,12 @@ const SHELLS: [RegExp, string][] = [
   [new RegExp(`^/request/${PARAM}/?$`), '/request'],
 ];
 
+// Pages that moved: old address → new one, answered with a permanent redirect.
+const MOVED: Record<string, string> = {
+  '/one-time-secret-alternatives': '/secret-sharing-tools',
+  '/one-time-secret-alternatives/': '/secret-sharing-tools',
+};
+
 function withSecurityHeaders(response: Response): Response {
   const headed = new Response(response.body, response);
   for (const [name, value] of Object.entries(securityHeaders())) headed.headers.set(name, value);
@@ -41,6 +47,9 @@ function withSecurityHeaders(response: Response): Response {
 async function dispatch(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
+
+  const moved = MOVED[pathname];
+  if (moved) return Response.redirect(new URL(moved + url.search, url).href, 301);
 
   if (pathname === '/api/version') {
     // Generated at build time by app/version.json/route.ts, alongside the footer's commit.

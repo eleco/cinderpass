@@ -36,7 +36,7 @@ describe('SiteFooter', () => {
   });
   it('is one line of the same five links on every page', async () => {
     const html = await render(SHA, footer());
-    for (const href of ['/architecture', '/faq', '/one-time-secret-alternatives', '/password-generator']) {
+    for (const href of ['/architecture', '/faq', '/secret-sharing-tools', '/password-generator']) {
       expect(html).toContain(`href="${href}"`);
     }
     for (const text of ['Architecture', 'FAQ', 'Compare tools', 'Password generator', 'GitHub ↗']) {
@@ -51,7 +51,7 @@ const pages: [string, () => Promise<ReactElement>][] = [
   ['home', async () => { const { default: Page } = await import('@/app/page'); return <Page />; }],
   ['architecture', async () => { const { default: Page } = await import('@/app/architecture/page'); return <Page />; }],
   ['faq', async () => { const { default: Page } = await import('@/app/faq/page'); return <Page />; }],
-  ['alternatives', async () => { const { default: Page } = await import('@/app/one-time-secret-alternatives/page'); return <Page />; }],
+  ['alternatives', async () => { const { default: Page } = await import('@/app/secret-sharing-tools/page'); return <Page />; }],
   ['one-time-link', async () => { const { default: Page } = await import('@/app/one-time-link/page'); return <Page />; }],
   ['secure-password-sharing', async () => { const { default: Page } = await import('@/app/secure-password-sharing/page'); return <Page />; }],
   ['send-secret-message', async () => { const { default: Page } = await import('@/app/send-secret-message/page'); return <Page />; }],

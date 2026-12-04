@@ -356,7 +356,7 @@ test('the theme switch flips the colours and survives a reload without a flash',
 });
 
 const PHONE_PATHS = [
-  '/', '/faq', '/architecture', '/one-time-secret-alternatives', '/password-generator', '/share-door-code',
+  '/', '/faq', '/architecture', '/secret-sharing-tools', '/password-generator', '/share-door-code',
   '/share-wifi-password', '/send-password-to-employee', '/secure-password-sharing', '/one-time-link',
   '/send-secret-message', '/secret/preview-check', '/request/preview-check',
 ];
@@ -374,4 +374,10 @@ test('no page scrolls sideways on phones', async ({ browser }) => {
     }
     await context.close();
   }
+});
+
+test('the old comparison page address redirects to the new one', async ({ request }) => {
+  const res = await request.get('/one-time-secret-alternatives', { maxRedirects: 0 });
+  expect(res.status()).toBe(301);
+  expect(new URL(res.headers()['location']).pathname).toBe('/secret-sharing-tools');
 });

@@ -12,7 +12,7 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
     // Only these paths invoke the Worker; every other request is a free static-asset hit.
-    "run_worker_first": ["/api/*", "/secret/*", "/request/*"]
+    "run_worker_first": ["/api/*", "/secret/*", "/request/*", "/one-time-secret-alternatives", "/one-time-secret-alternatives/"]
   },
   // Per-client request limits (lib/ratelimit.ts). Counted in Cloudflare's memory per location,
   // so rejected requests cost no Upstash commands. namespace_id must be unique in the account.

@@ -5,7 +5,7 @@ export const metadata = pageMetadata({
   title: 'Secret-Sharing Tools Compared in 2026',
   description:
     'Comparing 12 tools for sending a password or secret as a self-destructing link: One-Time Secret, 1time.io, Password Pusher, Yopass, PrivateBin, Bitwarden Send, 1Password, SnapPass, Hemmelig, scrt.link, Doppler Share and Cinderpass. Encryption, features and honest trade-offs.',
-  path: '/one-time-secret-alternatives',
+  path: '/secret-sharing-tools',
 });
 
 

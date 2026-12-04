@@ -7,7 +7,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <a href="/architecture">Architecture</a>
       <a href="/faq">FAQ</a>
-      <a href="/one-time-secret-alternatives">Compare tools</a>
+      <a href="/secret-sharing-tools">Compare tools</a>
       <a href="/password-generator">Password generator</a>
       <a href={REPO_URL} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       {COMMIT_URL ? (

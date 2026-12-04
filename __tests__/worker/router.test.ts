@@ -17,6 +17,15 @@ const call = (path: string, init?: RequestInit) => worker.fetch(new Request(`htt
 beforeEach(() => { vi.clearAllMocks(); });
 
 describe('worker routing', () => {
+  it('permanently redirects the old comparison page address, keeping the query', async () => {
+    for (const path of ['/one-time-secret-alternatives', '/one-time-secret-alternatives/']) {
+      const res = await call(`${path}?ref=x`);
+      expect(res.status).toBe(301);
+      expect(res.headers.get('Location')).toBe('https://www.cinderpass.com/secret-sharing-tools?ref=x');
+    }
+    expect(assets).not.toHaveBeenCalled();
+  });
+
   it('routes API calls to their handlers with the path parameter', async () => {
     storeMock.getSecretMetadata.mockResolvedValue({ state: 'active', passphraseRequired: false, passphraseSalt: null, note: null });
     const res = await call('/api/retrieve/abc_DEF-123');

@@ -9,7 +9,7 @@ export type ColumnWidth = 'narrow' | 'reading' | 'wide';
 
 const NAV = [
   { href: '/#how', label: 'How it works' },
-  { href: '/one-time-secret-alternatives', label: 'Compare' },
+  { href: '/secret-sharing-tools', label: 'Compare' },
 ];
 
 // The top bar sits on the page's own column, so the logo lines up with the headline.
@@ -54,7 +54,7 @@ export function SiteHeader({ width }: { width: ColumnWidth }) {
       {open ? (
         <nav id="site-menu" className="menu-panel" aria-label="Menu">
           <a href="/#how" onClick={() => setOpen(false)}>How it works</a>
-          <a href="/one-time-secret-alternatives">Compare tools</a>
+          <a href="/secret-sharing-tools">Compare tools</a>
           <a href="/password-generator">Password generator</a>
           <a href="/faq">FAQ</a>
           <a href={REPO_URL} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
