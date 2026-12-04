@@ -22,7 +22,7 @@ describe('SiteFooter', () => {
   it('always links to the repository', async () => {
     const html = await render('unknown', footer());
     expect(html).toContain(`href="${REPO}"`);
-    expect(html).toContain('Open source on GitHub');
+    expect(html).toContain('GitHub ↗');
   });
   it('never links to /commit/unknown when the build has no git metadata', async () => {
     const html = await render('unknown', footer());
@@ -34,9 +34,15 @@ describe('SiteFooter', () => {
     expect(html).toContain(`href="${REPO}/commit/${SHA}"`);
     expect(html).toContain('build daa84ff');
   });
-  it('can hide the Home link on the homepage', async () => {
-    expect(await render(SHA, footer())).toContain('href="/"');
-    expect(await render(SHA, footer({ showHome: false }))).not.toContain('href="/"');
+  it('is one line of the same five links on every page', async () => {
+    const html = await render(SHA, footer());
+    for (const href of ['/architecture', '/faq', '/one-time-secret-alternatives', '/password-generator']) {
+      expect(html).toContain(`href="${href}"`);
+    }
+    for (const text of ['Architecture', 'FAQ', 'Compare tools', 'Password generator', 'GitHub ↗']) {
+      expect(html).toContain(text);
+    }
+    expect(html).not.toContain('version-badge');
   });
 });
 
@@ -67,7 +73,6 @@ describe('homepage open-source prominence', () => {
     const html = await render(SHA, async () => { const { default: Page } = await import('@/app/page'); return <Page />; });
     expect(html).toContain('Open source ↗');
     expect(html).not.toContain('MIT');
-    expect(html).toContain('Open source on GitHub ↗');
     expect(html).toContain('Open for anyone to check');
     expect(html.split(`href="${REPO}"`).length - 1).toBeGreaterThanOrEqual(4);
   });

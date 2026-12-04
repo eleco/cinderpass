@@ -139,7 +139,7 @@ export default function HomePage() {
           <a href="/faq">FAQ</a>
         </nav>
 
-        <SiteFooter showHome={false} />
+        <SiteFooter />
       </div>
     </main>
   );
