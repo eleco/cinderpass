@@ -117,7 +117,8 @@ test('a secret is created, read once by someone else, then gone', async ({ brows
   const later = await newPerson(browser);
   await later.page.goto(link);
   await expect(later.page.getByText('Secret already opened or destroyed')).toBeVisible();
-  await expect(later.page.getByRole('button', { name: 'Show the message' })).toBeDisabled();
+  await expect(later.page.getByText(/Ask the sender for a new link/)).toBeVisible();
+  await expect(later.page.getByRole('button', { name: 'Show the message' })).toHaveCount(0);
 });
 
 test('a passphrase is required, wrong guesses are counted, the right one opens it', async ({ browser }) => {
@@ -131,7 +132,7 @@ test('a passphrase is required, wrong guesses are counted, the right one opens i
 
   await passphrase.fill('wrong guess');
   await reveal(recipient.page);
-  await expect(recipient.page.getByText('Incorrect passphrase. 4 attempts remaining.')).toBeVisible();
+  await expect(recipient.page.getByText('Wrong password. 4 attempts remaining.')).toBeVisible();
 
   await passphrase.fill('correct horse');
   await reveal(recipient.page);
@@ -149,7 +150,7 @@ test('the sender can delete a secret before it is opened', async ({ browser }) =
   const recipient = await newPerson(browser);
   await recipient.page.goto(link);
   await expect(recipient.page.getByText('Secret already opened or destroyed')).toBeVisible();
-  await expect(recipient.page.getByRole('button', { name: 'Show the message' })).toBeDisabled();
+  await expect(recipient.page.getByRole('button', { name: 'Show the message' })).toHaveCount(0);
 });
 
 test('someone answers a request link, and the answer comes back to the requester only', async ({ browser }) => {
@@ -217,10 +218,10 @@ test('the sender sees wrong passphrase tries, then when the secret was opened', 
   await recipient.page.goto(link);
   await recipient.page.getByLabel('Enter the password they gave you').fill('red whale');
   await reveal(recipient.page);
-  await expect(recipient.page.getByText('Incorrect passphrase. 4 attempts remaining.')).toBeVisible();
+  await expect(recipient.page.getByText('Wrong password. 4 attempts remaining.')).toBeVisible();
 
   await sender.page.reload();
-  await expect(entry).toContainText('1 wrong passphrase try');
+  await expect(entry).toContainText('1 wrong password try');
 
   await recipient.page.getByLabel('Enter the password they gave you').fill('blue whale');
   await reveal(recipient.page);
@@ -238,7 +239,7 @@ test('a link with a damaged key is refused without burning the secret', async ({
   const recipient = await newPerson(browser);
   await recipient.page.goto(link.replace(/#k=.*/, '#k=damaged'));
   await reveal(recipient.page);
-  await expect(recipient.page.getByText(/passphrase or decryption link is incorrect/)).toBeVisible();
+  await expect(recipient.page.getByText(/password or the link is incorrect/)).toBeVisible();
 
   // The intact link still works: a malformed key is rejected before the burn.
   const intact = await newPerson(browser);
@@ -321,12 +322,12 @@ test('five wrong guesses lock a secret, and the sender sees it and can delete an
   for (let left = 4; left >= 0; left--) {
     await passphrase.fill(`guess ${left}`);
     await reveal(guesser.page);
-    await expect(guesser.page.getByText(left ? `Incorrect passphrase. ${left} attempt${left === 1 ? '' : 's'} remaining.` : 'Incorrect passphrase. This secret is now locked.')).toBeVisible();
+    await expect(guesser.page.getByText(left ? `Wrong password. ${left} attempt${left === 1 ? '' : 's'} remaining.` : 'Wrong password. This secret is now locked.')).toBeVisible();
   }
 
   await sender.page.reload();
   const alarm = sender.page.getByTestId('outbox-secret').filter({ hasText: 'Alarm' });
-  await expect(alarm).toContainText('Locked after 5 wrong passphrases');
+  await expect(alarm).toContainText('Locked after 5 wrong passwords');
 
   // Delete the other one from the list; its link then no longer works.
   const mistake = sender.page.getByTestId('outbox-secret').filter({ hasText: 'Wrong person' });

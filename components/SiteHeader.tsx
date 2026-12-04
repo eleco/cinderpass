@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { REPO_URL } from '@/lib/source';
@@ -16,18 +16,26 @@ const NAV = [
 // On phones the links move into a ☰ panel.
 export function SiteHeader({ width }: { width: ColumnWidth }) {
   const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
+    const onPress = (event: PointerEvent) => {
+      if (!header.current?.contains(event.target as Node)) setOpen(false);
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPress);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPress);
+    };
   }, [open]);
 
   return (
-    <header className={`topbar column-${width}`}>
+    <header ref={header} className={`topbar column-${width}`}>
       <a href="/" className="brand" aria-label="Cinderpass">
         <Logo size={26} />
         <span aria-hidden="true">Cinderpass</span>
@@ -52,8 +60,8 @@ export function SiteHeader({ width }: { width: ColumnWidth }) {
         </button>
       </div>
       {open ? (
-        <nav id="site-menu" className="menu-panel" aria-label="Menu">
-          <a href="/#how" onClick={() => setOpen(false)}>How it works</a>
+        <nav id="site-menu" className="menu-panel" aria-label="Menu" onClick={() => setOpen(false)}>
+          <a href="/#how">How it works</a>
           <a href="/secret-sharing-tools">Compare tools</a>
           <a href="/password-generator">Password generator</a>
           <a href="/faq">FAQ</a>

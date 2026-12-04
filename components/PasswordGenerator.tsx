@@ -28,6 +28,22 @@ export function PasswordGenerator() {
   const [sending, setSending] = useState('');
 
   useEffect(() => setPassword(generatePassword(options)), [options]);
+  // An open send form always holds the password on screen, never an older one.
+  useEffect(() => {
+    if (sending && password && sending !== password) setSending(password);
+  }, [password, sending]);
+
+  function startSending() {
+    setSending(password);
+    // The form appears below the fold on phones: bring it into view.
+    requestAnimationFrame(() => {
+      const form = document.getElementById('send');
+      form?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      form?.querySelector<HTMLButtonElement>('.send-submit')?.focus({ preventScroll: true });
+    });
+  }
+
+  const ticked = (['lower', 'upper', 'digits', 'symbols'] as const).filter((key) => options[key]);
 
   const bits = strengthBits(options);
   const strength = strengthLabel(bits);
@@ -55,7 +71,7 @@ export function PasswordGenerator() {
             <button type="button" className="secondary" onClick={copy} disabled={!password}>
               {copied ? '✓ Copied' : 'Copy'}
             </button>
-            <button type="button" className="secondary" onClick={() => setSending(password)} disabled={!password}>
+            <button type="button" className="secondary" onClick={startSending} disabled={!password}>
               Send it as a one-time link ↓
             </button>
           </div>
@@ -77,6 +93,8 @@ export function PasswordGenerator() {
                 <input
                   type="checkbox"
                   checked={options[key]}
+                  // At least one character set stays ticked.
+                  disabled={ticked.length === 1 && ticked[0] === key}
                   onChange={(e) => setOptions({ ...options, [key]: e.target.checked })}
                 />
                 {label}

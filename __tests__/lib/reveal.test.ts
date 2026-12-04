@@ -17,14 +17,14 @@ describe('safe reveal orchestration', () => {
     await expect(retrieveAndDecryptSecret({ id: 'fixture', keyFragment: 'bad-key', passphraseRequired: false, passphraseSalt: null, passphrase: '' })).rejects.toThrow();
     const proof = await createPassphraseProof('correct');
     const encrypted = await createSecretMaterial('protected', proof.keyMask);
-    await expect(retrieveAndDecryptSecret({ id: 'fixture', keyFragment: encrypted.keyFragment, passphraseRequired: true, passphraseSalt: proof.salt, passphrase: '' })).rejects.toThrow('requires a passphrase');
+    await expect(retrieveAndDecryptSecret({ id: 'fixture', keyFragment: encrypted.keyFragment, passphraseRequired: true, passphraseSalt: proof.salt, passphrase: '' })).rejects.toThrow('needs the extra password');
     expect(fetcher).not.toHaveBeenCalled();
   });
   it('leaves passphrase checking to the server proof and decrypts on success', async () => {
     const proof = await createPassphraseProof('correct');
     const encrypted = await createSecretMaterial('protected', proof.keyMask);
     const params = { id: 'fixture', keyFragment: encrypted.keyFragment, passphraseRequired: true, passphraseSalt: proof.salt };
-    const rejecting = vi.fn().mockResolvedValue(Response.json({ error: 'Incorrect passphrase. 4 attempts remaining.' }, { status: 403 }));
+    const rejecting = vi.fn().mockResolvedValue(Response.json({ error: 'Wrong password. 4 attempts remaining.' }, { status: 403 }));
     vi.stubGlobal('fetch', rejecting);
     await expect(retrieveAndDecryptSecret({ ...params, passphrase: 'wrong' })).rejects.toThrow('4 attempts remaining');
     expect(JSON.parse(rejecting.mock.calls[0][1].body).passphraseVerifier).not.toBe(proof.verifier);

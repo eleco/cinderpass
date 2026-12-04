@@ -126,14 +126,14 @@ export const revealSecretHandler = route('reveal', 'RATE_LIMIT_20', async (reque
     case 'closed':
       return closedResponse(result);
     case 'locked':
-      return json({ error: 'Too many incorrect passphrase attempts. This secret is locked.' }, 403);
+      return json({ error: 'Too many wrong passwords. This secret is locked.' }, 403);
     case 'proof_required':
       return json({ error: 'Passphrase proof is required' }, 400);
     case 'wrong':
       return json({
         error: result.remaining > 0
-          ? `Incorrect passphrase. ${result.remaining} attempt${result.remaining === 1 ? '' : 's'} remaining.`
-          : 'Incorrect passphrase. This secret is now locked.',
+          ? `Wrong password. ${result.remaining} attempt${result.remaining === 1 ? '' : 's'} remaining.`
+          : 'Wrong password. This secret is now locked.',
       }, 403);
   }
   return json({ ...result.payload, openedAt: new Date().toISOString() });

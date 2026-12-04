@@ -25,10 +25,10 @@ function secretLine(status: SecretState | undefined): { text: string; tone: stri
     case 'opened': return { text: `Opened ${when(status.at)}`, tone: 'success' };
     case 'destroyed': return { text: `Deleted by you ${when(status.at)}`, tone: 'muted' };
     case 'expired': return { text: 'Expired without being opened', tone: 'muted' };
-    case 'locked': return { text: `Locked after ${status.attempts} wrong passphrases. Someone tried to guess it.`, tone: 'error' };
+    case 'locked': return { text: `Locked after ${status.attempts} wrong passwords. Someone tried to guess it.`, tone: 'error' };
     case 'waiting': {
       const tries = status.attempts
-        ? ` · ${status.attempts} wrong passphrase ${status.attempts === 1 ? 'try' : 'tries'}`
+        ? ` · ${status.attempts} wrong password ${status.attempts === 1 ? 'try' : 'tries'}`
         : '';
       return { text: `Not opened yet${tries} · deleted ${when(status.expiresAt)} if unopened`, tone: status.attempts ? 'error' : 'muted' };
     }
@@ -41,7 +41,7 @@ function requestLine(status: RequestState | undefined): { text: string; tone: st
   switch (status.state) {
     case 'answered': return { text: `Answer received ${when(status.answeredAt)}`, tone: 'success' };
     case 'waiting': return { text: `Waiting for their answer · link works until ${when(status.expiresAt)}`, tone: 'muted' };
-    case 'opened': return { text: 'Answer opened', tone: 'muted' };
+    case 'opened': return { text: 'The answer was shown once and is now deleted', tone: 'muted' };
     case 'expired': return { text: 'Expired without an answer', tone: 'muted' };
   }
   return { text: 'No longer tracked', tone: 'muted' };
@@ -55,6 +55,22 @@ export function Outbox() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const baseTitle = useRef('');
+  const [copiedToken, setCopiedToken] = useState('');
+
+  function copyAnswer(token: string, text: string) {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedToken(token);
+      setTimeout(() => setCopiedToken(''), 2000);
+    });
+  }
+
+  // An answer can be read once; removing its row also throws away the key that opens it.
+  function removeRequest(entry: RequestEntry) {
+    const status = requestStates[entry.token];
+    const atRisk = status?.state === 'answered' || answers[entry.token] !== undefined;
+    if (atRisk && !window.confirm('Remove this from the list? The answer can\'t be shown again after that.')) return;
+    forgetRequest(entry.token);
+  }
 
   const refresh = useCallback(async () => {
     const sentNow = listSent();
@@ -153,14 +169,22 @@ export function Outbox() {
                 <div className="output stack">
                   <div className="small muted">Here it is. It has been deleted from our server, so copy it now.</div>
                   <div className="code">{answer}</div>
+                  <div className="outbox-actions">
+                    <button type="button" className="mini" onClick={() => copyAnswer(entry.token, answer)}>
+                      {copiedToken === entry.token ? '✓ Copied' : 'Copy answer'}
+                    </button>
+                  </div>
                 </div>
               ) : null}
               {errors[entry.token] ? <div className="small error">{errors[entry.token]}</div> : null}
               <div className="outbox-actions">
                 {status?.state === 'answered' && answer === undefined ? (
-                  <button type="button" className="mini mini-primary" onClick={() => showAnswer(entry)}>Show answer</button>
+                  <>
+                    <button type="button" className="mini mini-primary" onClick={() => showAnswer(entry)}>Show answer</button>
+                    <span className="small muted outbox-hint">It can be shown once, so copy it then.</span>
+                  </>
                 ) : null}
-                <button type="button" className="mini" onClick={() => forgetRequest(entry.token)}>Remove from list</button>
+                <button type="button" className="mini" onClick={() => removeRequest(entry)}>Remove from list</button>
               </div>
             </div>
           );

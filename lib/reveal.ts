@@ -7,7 +7,7 @@ export async function retrieveAndDecryptSecret(params: {
 }) {
   const { id, keyFragment, passphraseRequired, passphraseSalt, passphrase } = params;
   if (passphraseRequired && !passphraseSalt) throw new Error('Missing passphrase verification data. Reload the page.');
-  if (passphraseRequired && !passphrase) throw new Error('This secret requires a passphrase.');
+  if (passphraseRequired && !passphrase) throw new Error('This secret needs the extra password they gave you.');
   // One PBKDF2 run yields both the server proof and the local key mask.
   const secrets = passphraseRequired ? await derivePassphraseSecrets(passphrase, passphraseSalt!) : null;
   // Never burn on malformed links or an accidental password supplied for an unprotected

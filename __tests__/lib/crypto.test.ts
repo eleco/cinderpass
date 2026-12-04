@@ -54,7 +54,7 @@ describe('secret encryption', () => {
     }
     const plain = await createSecretMaterial('secret');
     await expect(resolveSecretKey(plain.keyFragment, { passphrase: 'p', keyMask: new Uint8Array(32) })).rejects.toThrow();
-    await expect(resolveSecretKey(plain.keyFragment, { passphrase: '', keyMask: null })).rejects.toThrow('requires a passphrase');
+    await expect(resolveSecretKey(plain.keyFragment, { passphrase: '', keyMask: null })).rejects.toThrow('needs the extra password');
   });
   it('returns the raw key for an unprotected secret', async () => {
     const secret = await createSecretMaterial('secret');

@@ -73,7 +73,7 @@ export function LandingPage({
       {form ? (
         <section className="send-box" id="send" aria-labelledby="send-heading">
           <h2 id="send-heading" className="box-heading">{form.heading}</h2>
-          <SecretCreateForm initial={{ text: form.text, title: form.title }} />
+          <SecretCreateForm initial={{ text: form.text, title: form.title, template: true }} />
         </section>
       ) : null}
       {children}

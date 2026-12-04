@@ -99,6 +99,7 @@ export default function OTSAlternativesPage() {
             <h2>
               Comparison at a glance
             </h2>
+            <p className="scroll-hint">Scroll the table sideways to see every column →</p>
             <div className="table-scroll">
               <table className="compare-table">
                 <thead>

@@ -30,7 +30,11 @@ export function RequestPageContent() {
           return setView({ kind: 'notice', title: 'Link closed', body: 'This link has expired, or the answer has already been sent.' });
         }
         if (!response.ok) throw new Error(String(response.status));
-        setView({ kind: 'open', info: (await response.json()) as RequestInfo });
+        const info = (await response.json()) as RequestInfo;
+        if (info.state === 'used') {
+          return setView({ kind: 'notice', title: 'Link closed', body: 'This link has expired, or the answer has already been sent.' });
+        }
+        setView({ kind: 'open', info });
       })
       .catch(() => {
         if (controller.signal.aborted) return;

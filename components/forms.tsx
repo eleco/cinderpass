@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createSecretMaterial } from '@/lib/crypto';
 import { createPassphraseProof } from '@/lib/passphrase';
 import { retrieveAndDecryptSecret } from '@/lib/reveal';
-import { rememberRequest, rememberSent } from '@/lib/outbox';
+import { OUTBOX_EVENT, rememberRequest, rememberSent } from '@/lib/outbox';
 import { createRequestKeys, sealAnswer } from '@/lib/sealed';
 import { usePathToken } from './usePathToken';
 import { MoreOptions } from './MoreOptions';
@@ -65,7 +65,7 @@ function PassphraseInput({
         type="button"
         onClick={() => setVisible((v) => !v)}
         className="passphrase-toggle"
-        aria-label={visible ? 'Hide passphrase' : 'Show passphrase'}
+        aria-label={visible ? 'Hide password' : 'Show password'}
       >
         {visible ? '🙈' : '👁'}
       </button>
@@ -75,11 +75,13 @@ function PassphraseInput({
 
 // `initial` pre-fills the form: a use-case page can start from a template, and the password
 // generator hands over the password it made. Nothing is sent until the person submits.
-export function SecretCreateForm({ initial }: { initial?: { text: string; title?: string } } = {}) {
+// `initial.template`: the text is a template to fill in, so sending it unchanged is refused.
+export function SecretCreateForm({ initial }: { initial?: { text: string; title?: string; template?: boolean } } = {}) {
   const [secret, setSecret] = useState(initial?.text ?? '');
   const [passphrase, setPassphrase] = useState('');
   const [note, setNote] = useState(initial?.title ?? '');
   const [ttlHours, setTtlHours] = useState('24');
+  const [optionsRound, setOptionsRound] = useState(0);
   const [resultUrl, setResultUrl] = useState('');
   const [secretId, setSecretId] = useState('');
   const [destroyToken, setDestroyToken] = useState('');
@@ -100,6 +102,12 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
     if (!secret.trim()) {
       setIsError(true);
       setStatus('Write your secret first.');
+      secretInput.current?.focus();
+      return;
+    }
+    if (initial?.template && secret.trim() === initial.text.trim()) {
+      setIsError(true);
+      setStatus('Fill in the template first: add the code or password after the text.');
       secretInput.current?.focus();
       return;
     }
@@ -143,6 +151,8 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
       setSecret('');
       setPassphrase('');
       setNote('');
+      setTtlHours('24');
+      setOptionsRound((n) => n + 1); // folds "More options" for the next secret
     } catch (error) {
       setIsError(true);
       setStatus(getErrorMessage(error, 'Something failed'));
@@ -162,6 +172,7 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
       if (!response.ok || data.error) throw new Error(data.error || 'Unable to destroy');
       setDestroyed(true);
       setDestroyStatus('');
+      window.dispatchEvent(new Event(OUTBOX_EVENT)); // "Your links" shows it as deleted now
     } catch (error) {
       setDestroyStatus(getErrorMessage(error, 'Could not delete the message'));
     }
@@ -178,7 +189,7 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
         placeholder="What do you want to send?"
       />
       <div className="send-actions">
-        <MoreOptions defaultOpen={Boolean(initial?.title)}>
+        <MoreOptions key={optionsRound} defaultOpen={optionsRound === 0 && Boolean(initial?.title)}>
           <div className="options-grid">
             <div>
               <label className="label" htmlFor="secret-passphrase">Extra password (optional)</label>
@@ -417,6 +428,22 @@ export function SecretReader({ id }: { id: string }) {
   }
 
   const revealed = Boolean(secret);
+  // Not found, already opened or deleted: nothing on this page can work any more.
+  const deadEnd = !metaLoaded && isError && !metaRetryable && Boolean(status) && !revealed;
+
+  if (deadEnd) {
+    return (
+      <div className="stack">
+        <p className="error flush"><strong>{status}</strong></p>
+        <p className="muted flush">
+          This link works only once, so it can&rsquo;t be opened here. Ask the sender for a new link.
+        </p>
+        <p className="hint-line">
+          Need to send something private yourself? You can <a href="/">create your own one-time link</a>.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="stack">
@@ -548,16 +575,17 @@ export function RequestSubmitForm({
   })();
 
   if (expired) {
-    return <div className="notice error">This request is no longer open.</div>;
+    return <p className="error flush">This request is no longer open.</p>;
   }
 
   if (sent) {
     return (
-      <div className="output stack">
-        <div className="notice-instruction">
-          Sent. Your answer went straight back to the person who asked, and only they can open it.
+      <div className="stack">
+        <p className="success flush"><strong>Sent.</strong></p>
+        <p className="flush">
+          Your answer went straight back to the person who asked, and only they can open it.
           There is nothing else to do.
-        </div>
+        </p>
       </div>
     );
   }

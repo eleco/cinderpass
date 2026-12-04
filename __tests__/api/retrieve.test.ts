@@ -123,13 +123,13 @@ describe('POST /api/retrieve/[id]', () => {
     storeMock.revealSecret.mockResolvedValue({ state: 'wrong', remaining: 1 });
     const res = await POST(makePost({ passphraseVerifier: 'bad' }), PARAMS);
     expect(res.status).toBe(403);
-    expect((await res.json()).error).toBe('Incorrect passphrase. 1 attempt remaining.');
+    expect((await res.json()).error).toBe('Wrong password. 1 attempt remaining.');
   });
 
   it('says the secret is now locked after the last wrong attempt', async () => {
     storeMock.revealSecret.mockResolvedValue({ state: 'wrong', remaining: 0 });
     const res = await POST(makePost({ passphraseVerifier: 'bad' }), PARAMS);
-    expect((await res.json()).error).toBe('Incorrect passphrase. This secret is now locked.');
+    expect((await res.json()).error).toBe('Wrong password. This secret is now locked.');
   });
 
   it('returns 403 for a locked secret', async () => {

@@ -2,7 +2,7 @@ import { base64ToBytes, bytesToBase64 } from './encoding';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const INVALID_KEY = 'The passphrase or decryption link is incorrect. The secret has not been retrieved.';
+const INVALID_KEY = 'The password or the link is incorrect. The secret has not been opened.';
 
 function xorInto<T extends Uint8Array>(target: T, mask: Uint8Array): T {
   for (let i = 0; i < target.length; i++) target[i] ^= mask[i];
@@ -26,7 +26,7 @@ export async function resolveSecretKey(
   protection: { passphrase: string; keyMask: Uint8Array | null } | null,
 ): Promise<Uint8Array<ArrayBuffer>> {
   if (!keyFragment) throw new Error('Missing decryption key fragment in the URL.');
-  if (protection && !protection.passphrase) throw new Error('This secret requires a passphrase.');
+  if (protection && !protection.passphrase) throw new Error('This secret needs the extra password they gave you.');
   try {
     if (keyFragment.startsWith('v2.')) {
       if (!protection?.keyMask) throw new Error('Protection mismatch');

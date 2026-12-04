@@ -54,8 +54,8 @@ describe('Your links', () => {
     await waitFor(() => expect(row('Opened one').textContent).toMatch(/Opened .*:32/));
     expect(row('Waiting one').textContent).toContain('Not opened yet');
     expect(row('Waiting one').textContent).not.toContain('wrong');
-    expect(row('Guessed one').textContent).toContain('2 wrong passphrase tries');
-    expect(row('Locked one').textContent).toContain('Locked after 5 wrong passphrases');
+    expect(row('Guessed one').textContent).toContain('2 wrong password tries');
+    expect(row('Locked one').textContent).toContain('Locked after 5 wrong passwords');
     expect(row('Expired one').textContent).toContain('Expired without being opened');
     expect(row('Deleted one').textContent).toContain('Deleted by you');
     expect(row('Old one').textContent).toContain('No longer tracked');
@@ -132,7 +132,7 @@ describe('Your links', () => {
     ]));
     render(<Outbox />);
     expect(await screen.findByText(/Waiting for their answer/)).toBeTruthy();
-    expect(screen.getByText('Answer opened')).toBeTruthy();
+    expect(screen.getByText(/shown once and is now deleted/)).toBeTruthy();
     expect(screen.getByText('Expired without an answer')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Show answer' })).toBeNull();
   });

@@ -55,6 +55,11 @@ const transfers = [
   },
 ] as const;
 
+// The copy marks code with backticks; show those parts as <code>.
+function Text({ children }: { children: string }) {
+  return <>{children.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}</>;
+}
+
 export function ArchitectureMap() {
   return (
     <div className="architecture-page-stack">
@@ -71,7 +76,7 @@ export function ArchitectureMap() {
               <h3>{surface.title}</h3>
               <ul className="architecture-list">
                 {surface.points.map((point) => (
-                  <li key={point}>{point}</li>
+                  <li key={point}><Text>{point}</Text></li>
                 ))}
               </ul>
             </article>
@@ -95,7 +100,7 @@ export function ArchitectureMap() {
                 <span>{transfer.to}</span>
               </div>
               <div className="architecture-transfer-payload">{transfer.payload}</div>
-              <p>{transfer.note}</p>
+              <p><Text>{transfer.note}</Text></p>
             </article>
           ))}
         </div>
@@ -124,7 +129,7 @@ export function ArchitectureMap() {
             <ul className="architecture-list">
               <li>Plaintext before encryption</li>
               <li>Random 256-bit AES key</li>
-              <li>`#k` URL fragment</li>
+              <li><code>#k</code> URL fragment</li>
               <li>Recovered plaintext after decryption</li>
             </ul>
           </article>
