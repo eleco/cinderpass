@@ -135,36 +135,32 @@ export function Outbox() {
   if (!sent.length && !requests.length) return null;
 
   return (
-    <section className="card form-card" aria-labelledby="outbox-heading" id="your-links">
-      <div className="card-header">
-        <div className="card-accent">On this device only</div>
-        <h3 id="outbox-heading">Your links</h3>
-      </div>
-      <p className="small muted" style={{ marginTop: 0 }}>
-        What happened to the links you made in this browser. We keep only the link's id and its delete
-        code here, never the message, so this list cannot reveal what you sent.
+    <section className="outbox" aria-labelledby="outbox-heading" id="your-links">
+      <h2 id="outbox-heading">Your links <span className="outbox-where">· on this device</span></h2>
+      <p className="outbox-note">
+        Only the link&rsquo;s id and delete code are kept here, never the message.
       </p>
-      <div className="stack">
+      <div className="outbox-rows">
         {requests.map((entry) => {
           const status = requestStates[entry.token];
           const line = requestLine(status);
           const answer = answers[entry.token];
           return (
-            <div key={entry.token} className="notice" data-testid="outbox-request">
+            <div key={entry.token} className="outbox-row" data-testid="outbox-request">
               <strong>You asked for: {entry.label}</strong>
-              <div className={`small ${line.tone}`} style={{ marginTop: 4 }}>{line.text}</div>
+              <div className={`small ${line.tone}`}>{line.text}</div>
               {answer !== undefined ? (
-                <div className="output stack" style={{ marginTop: 8 }}>
-                  <div className="notice-instruction">Here it is. It has been deleted from our server, so copy it now.</div>
+                <div className="output stack">
+                  <div className="small muted">Here it is. It has been deleted from our server, so copy it now.</div>
                   <div className="code">{answer}</div>
                 </div>
               ) : null}
               {errors[entry.token] ? <div className="small error">{errors[entry.token]}</div> : null}
-              <div className="copy-row" style={{ marginTop: 8, flexWrap: 'wrap' }}>
+              <div className="outbox-actions">
                 {status?.state === 'answered' && answer === undefined ? (
-                  <button type="button" onClick={() => showAnswer(entry)}>Show answer</button>
+                  <button type="button" className="mini mini-primary" onClick={() => showAnswer(entry)}>Show answer</button>
                 ) : null}
-                <button type="button" className="secondary" onClick={() => forgetRequest(entry.token)}>Remove from list</button>
+                <button type="button" className="mini" onClick={() => forgetRequest(entry.token)}>Remove from list</button>
               </div>
             </div>
           );
@@ -173,15 +169,15 @@ export function Outbox() {
           const status = secretStates[entry.id];
           const line = secretLine(status);
           return (
-            <div key={entry.id} className="notice" data-testid="outbox-secret">
+            <div key={entry.id} className="outbox-row" data-testid="outbox-secret">
               <strong>{entry.title}</strong>
-              <div className={`small ${line.tone}`} style={{ marginTop: 4 }}>{line.text}</div>
+              <div className={`small ${line.tone}`}>{line.text}</div>
               {errors[entry.id] ? <div className="small error">{errors[entry.id]}</div> : null}
-              <div className="copy-row" style={{ marginTop: 8, flexWrap: 'wrap' }}>
+              <div className="outbox-actions">
                 {status?.state === 'waiting' || status?.state === 'locked' ? (
-                  <button type="button" className="danger" onClick={() => deleteSecret(entry)}>Delete</button>
+                  <button type="button" className="mini mini-danger" onClick={() => deleteSecret(entry)}>Delete</button>
                 ) : null}
-                <button type="button" className="secondary" onClick={() => forgetSent(entry.id)}>Remove from list</button>
+                <button type="button" className="mini" onClick={() => forgetSent(entry.id)}>Remove from list</button>
               </div>
             </div>
           );

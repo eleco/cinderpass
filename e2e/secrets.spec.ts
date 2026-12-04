@@ -63,8 +63,7 @@ async function openOptions(page: Page, submitName: string) {
 }
 
 async function askForOne(page: Page) {
-  const tab = page.getByRole('tab', { name: 'Ask for one' });
-  if (await tab.count()) await tab.click();
+  await page.getByRole('tab', { name: 'Ask for one' }).click();
 }
 
 async function createSecret(page: Page, options: { message: string; title?: string; passphrase?: string }) {

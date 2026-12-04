@@ -1,10 +1,9 @@
-import { SecretCreateForm, SecretRequestForm } from '@/components/forms';
 import { JsonLd } from '@/components/JsonLd';
-import { HowItWorks } from '@/components/HowItWorks';
 import { getConfiguredBaseUrl } from '@/lib/utils';
 import { REPO_URL } from '@/lib/source';
-import { SiteFooter } from '@/components/SiteFooter';
 import { Outbox } from '@/components/Outbox';
+import { PageShell } from '@/components/PageShell';
+import { SendBox } from '@/components/SendBox';
 import { pageMetadata } from '@/lib/metadata';
 
 const DESCRIPTION =
@@ -30,117 +29,75 @@ const appSchema = {
   description: DESCRIPTION,
 };
 
+const STEPS = [
+  "Write it. It's locked in your browser before it leaves.",
+  'Send the link by text, email or chat.',
+  "They open it once. Then it's deleted for good.",
+];
+
+const QUESTIONS = [
+  {
+    q: 'Can you read my secret?',
+    a: (
+      <>
+        No. It is locked on your device before it is sent, and the key stays in the link, which never
+        reaches our server. The code is <a href={REPO_URL} target="_blank" rel="noopener noreferrer">open source</a>, so anyone can check.
+      </>
+    ),
+  },
+  {
+    q: 'What if I sent it to the wrong person?',
+    a: <>Delete it from &ldquo;Your links&rdquo; on this device, any time before it is opened. The link then stops working.</>,
+  },
+  {
+    q: 'How do I know it was opened?',
+    a: <>&ldquo;Your links&rdquo; shows when each link was opened, or if someone tried wrong passwords. Only this browser sees it.</>,
+  },
+];
+
 export default function HomePage() {
   return (
-    <main className="site-shell">
+    <PageShell>
       <JsonLd data={appSchema} />
-      <div className="ambient ambient-one" aria-hidden="true" />
-      <div className="ambient ambient-two" aria-hidden="true" />
-      <div className="container page-stack">
-        <div className="header">
-          <div className="brand-cluster">
-            <div className="badge badge-solid">Cinderpass</div>
-            <div className="small muted">Private notes that disappear once they're read.</div>
-          </div>
-          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="header-pill">
-            Open source ↗
-          </a>
+      <section className="hero">
+        <h1>Tell someone a secret. Then it&rsquo;s gone.</h1>
+        <p className="lede">
+          A password, a door code, the Wi-Fi. Send it as a link that opens once.{' '}
+          <span className="accent">Locked on your device.</span> Free, no account.
+        </p>
+      </section>
+
+      <SendBox />
+
+      <ul className="trust" aria-label="Why it is safe">
+        <li><span aria-hidden="true">🔒</span> Encrypted on your device</li>
+        <li><span aria-hidden="true">🔥</span> Opens once</li>
+        <li><span aria-hidden="true">✓</span> See when it&rsquo;s read</li>
+      </ul>
+
+      <Outbox />
+
+      <section id="how" className="section" aria-labelledby="how-heading">
+        <h2 id="how-heading">How it works</h2>
+        <ol className="steps">
+          {STEPS.map((step, index) => (
+            <li key={step}><span className="step-num" aria-hidden="true">{index + 1}</span>{step}</li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="section" aria-labelledby="questions-heading">
+        <h2 id="questions-heading">Questions</h2>
+        <div className="qa-list">
+          {QUESTIONS.map((item) => (
+            <details key={item.q}>
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
         </div>
-
-        <section className="hero-grid">
-          <div className="hero-copy">
-            <h1>Tell someone a secret. Then it's gone.</h1>
-            <p>
-              Where you left the spare key. The door code. The Wi-Fi password. Where to meet.
-              Write it here and you get a link to send. Your friend opens it once, and the
-              message disappears. It won't sit in your texts, emails or chat history.
-            </p>
-            <div className="hero-tags">
-              <span className="tag">Free</span>
-              <span className="tag">No account or app</span>
-              <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="tag">
-                Open source on GitHub ↗
-              </a>
-            </div>
-          </div>
-
-          <div className="card form-card form-card-warm hero-form">
-            <div className="card-header">
-              <div className="card-accent">Send a secret</div>
-              <h3>Write your message</h3>
-            </div>
-            <SecretCreateForm />
-          </div>
-
-          <div className="signal-strip hero-signals">
-            <div className="signal-card">
-              <strong>Only your friend can read it</strong>
-              <span>The message is scrambled on your phone or computer before it is sent. We can't read it.</span>
-            </div>
-            <div className="signal-card">
-              <strong>Read once, then gone</strong>
-              <span>Once it's opened, it's deleted. If nobody opens it, it deletes itself anyway.</span>
-            </div>
-            <div className="signal-card">
-              <strong>Sent it to the wrong person?</strong>
-              <span>Delete the message yourself, any time before it's opened.</span>
-            </div>
-            <div className="signal-card">
-              <strong>Open for anyone to check</strong>
-              <span>
-                All of the code is public on{' '}
-                <a href={REPO_URL} target="_blank" rel="noopener noreferrer">GitHub</a>, so
-                security experts can check how it works.
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <Outbox />
-
-        <section className="grid grid-top">
-          <div className="hero-panel">
-            <div className="hero-panel-top">
-              <div>
-                <div className="panel-kicker">How it works</div>
-                <h2>Three steps. No trace.</h2>
-              </div>
-            </div>
-            <HowItWorks />
-            <div className="hero-panel-note">
-              Want the technical details? Tap any step.
-            </div>
-          </div>
-
-          <div className="card form-card form-card-cool">
-            <div className="card-header">
-              <div className="card-accent">Ask for a secret</div>
-              <h3>Need someone to send you something?</h3>
-            </div>
-            <p className="muted">
-              Make a link and send it to them. They type the answer on a private page, and it
-              comes straight back here. Only this browser can open it.
-            </p>
-            <SecretRequestForm />
-          </div>
-        </section>
-
-        <nav className="seo-links-strip">
-          <a href="/send-secret-message">Send a secret message</a>
-          <span aria-hidden="true">·</span>
-          <a href="/secure-password-sharing">Share a password</a>
-          <span aria-hidden="true">·</span>
-          <a href="/one-time-link">One-time links</a>
-          <span aria-hidden="true">·</span>
-          <a href="/one-time-secret-alternatives">One-Time Secret alternatives</a>
-          <span aria-hidden="true">·</span>
-          <a href="/architecture">Architecture</a>
-          <span aria-hidden="true">·</span>
-          <a href="/faq">FAQ</a>
-        </nav>
-
-        <SiteFooter />
-      </div>
-    </main>
+        <p className="more-link"><a href="/faq">All questions →</a></p>
+      </section>
+    </PageShell>
   );
 }

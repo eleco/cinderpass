@@ -68,12 +68,10 @@ describe.each(pages)('%s page footer', (_name, load) => {
   });
 });
 
-describe('homepage open-source prominence', () => {
-  it('shows the open-source pill, hero tag and feature card', async () => {
+describe('homepage links to the source', () => {
+  it('in the top bar, the footer and the answer to "Can you read my secret?"', async () => {
     const html = await render(SHA, async () => { const { default: Page } = await import('@/app/page'); return <Page />; });
-    expect(html).toContain('Open source ↗');
-    expect(html).not.toContain('MIT');
-    expect(html).toContain('Open for anyone to check');
-    expect(html.split(`href="${REPO}"`).length - 1).toBeGreaterThanOrEqual(4);
+    expect(html).toContain('GitHub ↗');
+    expect(html.split(`href="${REPO}"`).length - 1).toBeGreaterThanOrEqual(3);
   });
 });
