@@ -109,6 +109,10 @@ npm run dev                      # next dev on http://localhost:3000, proxies /a
 
 `npm run preview` builds the production site and serves it exactly as Cloudflare will
 (static files, `_headers` and the Worker) with `wrangler dev`.
+With the preview running, `PREVIEW_URL=http://localhost:8787 npx vitest run __tests__/e2e`
+drives every flow end to end (create, passphrase, destroy, request, rate limit), including the
+client-side encryption. It uses whatever database `.dev.vars` points at, and opens or
+destroys everything it creates. Point it at a deployed URL to check production after a deploy.
 
 For local development without an Upstash account, run the two containers from the test section
 and use `KV_REST_API_URL=http://localhost:8079` with `KV_REST_API_TOKEN=test-token`.
