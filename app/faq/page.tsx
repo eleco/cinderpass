@@ -93,7 +93,7 @@ const sections = [
       },
       {
         q: 'Can I self-host Cinderpass?',
-        a: 'Yes. Cinderpass is a standard Next.js application backed by Redis (Upstash). Clone the repository, set the environment variables in .env.example, and deploy anywhere that runs Node.js. There are no migrations or scheduled jobs. Vercel with the Upstash Redis integration is the fastest path.',
+        a: 'Yes. Cinderpass is a static Next.js site plus a small Cloudflare Worker for the API, backed by Redis (Upstash). Clone the repository, add your Upstash credentials as Worker secrets, and run npm run deploy. There are no migrations or scheduled jobs.',
       },
       {
         q: 'Is the source code open?',
@@ -106,7 +106,7 @@ const sections = [
     items: [
       {
         q: 'What data does Cinderpass store?',
-        a: 'For each secret: the ciphertext, IV, algorithm identifier, a label (if provided), expiry timestamp, creation timestamp, status, and — when a passphrase is used — a derived verifier and salt. The server never stores plaintext, the decryption key, or the passphrase itself.',
+        a: 'For each secret: the ciphertext, IV, the title (if provided), the expiry timestamp, a hash of the destroy token, a failed-passphrase-attempt counter, and — when a passphrase is used — the salt and a hash of the derived verifier. Rate limiting keeps a per-IP request counter for one minute. The server never stores plaintext, the decryption key, or the passphrase itself.',
       },
       {
         q: 'How long is data retained?',

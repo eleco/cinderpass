@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { redisConfig } from './redis';
 
 export function requireStore() {
@@ -6,7 +5,7 @@ export function requireStore() {
     return null;
   }
 
-  return NextResponse.json(
+  return Response.json(
     { error: 'Server is not configured: KV_REST_API_URL and KV_REST_API_TOKEN are missing.' },
     { status: 503 },
   );

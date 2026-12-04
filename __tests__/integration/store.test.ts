@@ -15,8 +15,10 @@ import { getRedis } from '@/lib/redis';
 import {
   createRequest, createSecret, destroySecret, getRequest, getSecretMetadata, revealSecret, submitToRequest,
 } from '@/lib/store';
-import { POST as createRoute } from '@/app/api/secrets/route';
-import { GET as metadataRoute, POST as retrieveRoute } from '@/app/api/retrieve/[id]/route';
+import { retrieve, secrets } from '../mocks/routes';
+
+const createRoute = secrets.POST;
+const { GET: metadataRoute, POST: retrieveRoute } = retrieve;
 
 const DESTROY_TOKEN = 'ab'.repeat(32);
 const secret = (overrides: Record<string, unknown> = {}) => ({

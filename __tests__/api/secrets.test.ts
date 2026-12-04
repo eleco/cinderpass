@@ -5,7 +5,8 @@ vi.mock('@/lib/store', () => storeMock);
 // Disable rate limiting for all route tests
 vi.mock('@/lib/ratelimit', () => ratelimitMock);
 
-import { POST } from '@/app/api/secrets/route';
+import { secrets } from '../mocks/routes';
+const { POST } = secrets;
 
 const VALID_IV = btoa(String.fromCharCode(...new Array(12).fill(0)));
 const VALID_CT = btoa('encrypted payload');

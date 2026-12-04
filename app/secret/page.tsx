@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { SecretReader } from '@/components/forms';
+import { SecretReaderFromPath } from '@/components/forms';
 import { SecurityExplainer } from '@/components/SecurityExplainer';
 import { SiteFooter } from '@/components/SiteFooter';
 
 export const metadata: Metadata = {
   title: 'Someone sent you a secret',
+  robots: { index: false, follow: false },
 };
 
-export default async function SecretPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default function SecretPage() {
   return (
     <main className="dest-shell">
       <div className="dest-container">
@@ -18,7 +18,7 @@ export default async function SecretPage({ params }: { params: Promise<{ id: str
         <div className="card" style={{ maxWidth: 680, margin: '0 auto' }}>
           <h1>Someone sent you a secret</h1>
           <p className="muted">It can only be opened once. After that, it's deleted for good.</p>
-          <SecretReader id={id} />
+          <SecretReaderFromPath />
         </div>
         <SecurityExplainer />
         <SiteFooter />

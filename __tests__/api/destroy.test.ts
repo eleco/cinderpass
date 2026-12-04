@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { storeMock } from '../mocks/store';
+import { ratelimitMock, storeMock } from '../mocks/store';
 
 vi.mock('@/lib/store', () => storeMock);
+vi.mock('@/lib/ratelimit', () => ratelimitMock);
 
-import { POST } from '@/app/api/secrets/[id]/destroy/route';
+import { destroy } from '../mocks/routes';
+const { POST } = destroy;
 
 const PARAMS = { params: Promise.resolve({ id: 'secret-xyz' }) };
 const TOKEN = 'ab'.repeat(32);

@@ -20,13 +20,6 @@ function normalizeBaseUrl(value?: string | null): string | null {
   }
 }
 
-function normalizeHost(value?: string | null): string | null {
-  const first = value?.split(',')[0]?.trim();
-  if (!first) return null;
-  if (first === 'undefined' || first === 'null') return null;
-  return first.replace(/\/+$/, '');
-}
-
 export function getConfiguredBaseUrl(): string {
   return (
     normalizeBaseUrl(process.env.APP_URL)
@@ -41,19 +34,9 @@ export function getBaseUrl(request?: Request): string {
 
   if (configured) return configured;
 
-  if (request) {
-    const host = normalizeHost(
-      request.headers.get('x-forwarded-host')
-      ?? request.headers.get('host')
-    );
-    const proto = normalizeHost(request.headers.get('x-forwarded-proto'));
-
-    if (host) {
-      return `${proto === 'http' ? 'http' : 'https'}://${host}`;
-    }
-
-    return new URL(request.url).origin;
-  }
+  // The request URL's host is what the client actually connected to. Forwarding
+  // headers such as X-Forwarded-Host are client-controlled and are not trusted.
+  if (request) return new URL(request.url).origin;
 
   return DEFAULT_DEV_BASE_URL;
 }

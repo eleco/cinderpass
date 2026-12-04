@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createSecretMaterial } from '@/lib/crypto';
 import { createPassphraseProof } from '@/lib/passphrase';
 import { retrieveAndDecryptSecret } from '@/lib/reveal';
+import { usePathToken } from './usePathToken';
 
 type SecretCreateResponse = { url: string; id: string; destroyToken: string };
 type RequestCreateResponse = { requestUrl: string };
@@ -313,6 +314,13 @@ export function SecretRequestForm() {
       ) : null}
     </form>
   );
+}
+
+export function SecretReaderFromPath() {
+  const id = usePathToken('secret');
+  if (id === null) return <p className="muted">Loading…</p>;
+  if (!id) return <p className="small error">This link is incomplete. Check that you copied all of it.</p>;
+  return <SecretReader id={id} />;
 }
 
 export function SecretReader({ id }: { id: string }) {

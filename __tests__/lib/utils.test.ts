@@ -110,18 +110,18 @@ describe('getBaseUrl', () => {
     process.env.NEXT_PUBLIC_APP_URL = original;
   });
 
-  it('prefers forwarded host headers over request.url origin', () => {
+  it('ignores client-controlled forwarded host headers', () => {
     delete process.env.APP_URL;
     delete process.env.NEXT_PUBLIC_APP_URL;
 
-    const req = new Request('http://127.0.0.1:3000/api/secrets', {
+    const req = new Request('https://www.cinderpass.com/api/secrets', {
       headers: {
-        'x-forwarded-host': 'burnlink.example.com',
-        'x-forwarded-proto': 'https',
+        'x-forwarded-host': 'attacker.example',
+        'x-forwarded-proto': 'http',
       },
     });
 
-    expect(getBaseUrl(req)).toBe('https://burnlink.example.com');
+    expect(getBaseUrl(req)).toBe('https://www.cinderpass.com');
   });
 });
 

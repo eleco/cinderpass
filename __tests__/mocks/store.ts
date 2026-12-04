@@ -13,7 +13,7 @@ export const storeMock = {
 };
 
 export const ratelimitMock = {
-  checkRateLimit: vi.fn(() => true),
+  checkRateLimit: vi.fn(async () => true),
   getIp: vi.fn(() => '127.0.0.1'),
   rateLimitResponse: vi.fn(() => new Response(JSON.stringify({ error: 'rate limited' }), { status: 429 })),
 };

@@ -1,4 +1,0 @@
-
-.claude/
-.env*
-!.env.example

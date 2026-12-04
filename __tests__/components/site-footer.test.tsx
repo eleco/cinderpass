@@ -49,7 +49,8 @@ const pages: [string, () => Promise<ReactElement>][] = [
   ['one-time-link', async () => { const { default: Page } = await import('@/app/one-time-link/page'); return <Page />; }],
   ['secure-password-sharing', async () => { const { default: Page } = await import('@/app/secure-password-sharing/page'); return <Page />; }],
   ['send-secret-message', async () => { const { default: Page } = await import('@/app/send-secret-message/page'); return <Page />; }],
-  ['secret reveal', async () => { const { default: Page } = await import('@/app/secret/[id]/page'); return Page({ params: Promise.resolve({ id: 'fixture' }) }); }],
+  ['request', async () => { const { default: Page } = await import('@/app/request/page'); return <Page />; }],
+  ['secret reveal', async () => { const { default: Page } = await import('@/app/secret/page'); return <Page />; }],
 ];
 
 describe.each(pages)('%s page footer', (_name, load) => {

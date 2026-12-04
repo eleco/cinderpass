@@ -1,0 +1,5 @@
+# Copy to .dev.vars for `npm run dev:api` (wrangler dev). Never commit .dev.vars.
+KV_REST_API_URL=
+KV_REST_API_TOKEN=
+# Share links should point at the Next dev server, not at wrangler's port.
+APP_URL=http://localhost:3000

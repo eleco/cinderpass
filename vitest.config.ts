@@ -12,7 +12,7 @@ export default defineConfig({
     setupFiles: ['__tests__/setup.ts'],
     coverage: {
       provider: 'v8',
-      include: ['lib/**/*.ts', 'app/api/**/*.ts'],
+      include: ['lib/**/*.ts', 'worker/**/*.ts'],
       exclude: ['lib/redis.ts'],
     },
   },

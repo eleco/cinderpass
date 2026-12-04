@@ -4,8 +4,9 @@ import { ratelimitMock, storeMock } from '../mocks/store';
 vi.mock('@/lib/store', () => storeMock);
 vi.mock('@/lib/ratelimit', () => ratelimitMock);
 
-import { POST as createRequest } from '@/app/api/requests/route';
-import { POST as submitRequest } from '@/app/api/requests/[token]/submit/route';
+import { requests, submit } from '../mocks/routes';
+const createRequest = requests.POST;
+const submitRequest = submit.POST;
 
 const VALID_IV = btoa(String.fromCharCode(...new Array(12).fill(0)));
 const VALID_CT = btoa('encrypted secret');

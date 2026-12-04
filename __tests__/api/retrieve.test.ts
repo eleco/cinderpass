@@ -4,7 +4,8 @@ import { ratelimitMock, storeMock } from '../mocks/store';
 vi.mock('@/lib/store', () => storeMock);
 vi.mock('@/lib/ratelimit', () => ratelimitMock);
 
-import { GET, POST } from '@/app/api/retrieve/[id]/route';
+import { retrieve } from '../mocks/routes';
+const { GET, POST } = retrieve;
 
 const PARAMS = { params: Promise.resolve({ id: 'secret-abc' }) };
 const VALID_IV = btoa(String.fromCharCode(...new Array(12).fill(0)));
@@ -61,7 +62,7 @@ describe('GET /api/retrieve/[id]', () => {
   });
 
   it('is rate limited', async () => {
-    ratelimitMock.checkRateLimit.mockReturnValueOnce(false);
+    ratelimitMock.checkRateLimit.mockResolvedValueOnce(false);
     expect((await GET(makeGet(), PARAMS)).status).toBe(429);
     expect(storeMock.getSecretMetadata).not.toHaveBeenCalled();
   });

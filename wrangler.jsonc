@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cinderpass",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  // createHash/randomBytes from node:crypto, and process.env populated from vars and secrets.
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    // Output of `next build` with output: 'export'.
+    "directory": "./out",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // Only these paths invoke the Worker; every other request is a free static-asset hit.
+    "run_worker_first": ["/api/*", "/secret/*", "/request/*"]
+  },
+  "vars": {
+    "APP_URL": "https://www.cinderpass.com"
+  },
+  // Secrets (set once with `npx wrangler secret put <NAME>`):
+  //   KV_REST_API_URL, KV_REST_API_TOKEN
+  // The apex cinderpass.com redirects here via a Cloudflare Redirect Rule (see README).
+  "routes": [
+    { "pattern": "www.cinderpass.com", "custom_domain": true }
+  ],
+  "observability": { "enabled": true }
+}

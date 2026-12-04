@@ -1,30 +1,29 @@
-// Simple in-memory sliding-window rate limiter.
-// Works for single-server / single-process deployments (DigitalOcean App
-// Platform with one instance). With several instances each has its own
-// memory, so this limits per-instance. Replace with Redis/Upstash for
-// cross-instance limits.
+import { getRedis } from './redis';
 
-const windows = new Map<string, number[]>();
+// Fixed-window limiter shared by every Worker isolate. An in-memory limiter would be
+// per-isolate on Cloudflare and so would limit almost nothing.
+const INCR = `
+local n = redis.call('INCR', KEYS[1])
+if n == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
+return n
+`;
 
-export function checkRateLimit(key: string, limit: number, windowMs: number): boolean {
-  const now = Date.now();
-  const cutoff = now - windowMs;
-  const timestamps = (windows.get(key) ?? []).filter((t) => t > cutoff);
-  if (timestamps.length >= limit) return false;
-  timestamps.push(now);
-  windows.set(key, timestamps);
-  return true;
+export async function checkRateLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
+  try {
+    const count = await getRedis().eval<string[], number>(INCR, [`ratelimit:${key}`], [String(windowMs)]);
+    return Number(count) <= limit;
+  } catch (error) {
+    // Fail open: the limiter guards against abuse, and the store itself
+    // (one-time burn, passphrase lockout) does not depend on it.
+    console.error('[ratelimit]', error);
+    return true;
+  }
 }
 
 export function getIp(request: Request): string {
-  // DigitalOcean App Platform sets do-connecting-ip from the TCP connection;
-  // the first X-Forwarded-For entry is client-supplied there and spoofable.
-  return (
-    request.headers.get('do-connecting-ip')?.trim() ||
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip') ||
-    'unknown'
-  );
+  // Cloudflare sets CF-Connecting-IP at its edge and overwrites any client-supplied value.
+  // Other forwarding headers are client-controlled there, so they are not consulted.
+  return request.headers.get('cf-connecting-ip')?.trim() || 'unknown';
 }
 
 export function rateLimitResponse() {

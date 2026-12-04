@@ -98,12 +98,17 @@ TEST_REDIS_URL=http://localhost:8079 npm test
 
 ## Local setup
 
+The site is a static Next.js export; the API is a Cloudflare Worker (`worker/`). Run both:
+
 ```bash
-cp .env.example .env
-# Fill in KV_REST_API_URL and KV_REST_API_TOKEN in .env
 npm install
-npm run dev
+cp .dev.vars.example .dev.vars   # fill in KV_REST_API_URL and KV_REST_API_TOKEN
+npm run dev:api                  # wrangler dev: the API on http://localhost:8787
+npm run dev                      # next dev on http://localhost:3000, proxies /api to wrangler
 ```
+
+`npm run preview` builds the production site and serves it exactly as Cloudflare will
+(static files, `_headers` and the Worker) with `wrangler dev`.
 
 For local development without an Upstash account, run the two containers from the test section
 and use `KV_REST_API_URL=http://localhost:8079` with `KV_REST_API_TOKEN=test-token`.
@@ -114,26 +119,40 @@ Environment variables:
 |---|---|
 | `KV_REST_API_URL` | Upstash Redis REST URL (`UPSTASH_REDIS_REST_URL` also works) |
 | `KV_REST_API_TOKEN` | Upstash Redis REST token (`UPSTASH_REDIS_REST_TOKEN` also works) |
-| `APP_URL` | Preferred canonical public base URL for links and metadata in deployed environments |
+| `APP_URL` | Canonical public base URL. Needed at **build** time (metadata, sitemap; the build fails without it) and at runtime (share links; set in `wrangler.jsonc`) |
 | `NEXT_PUBLIC_APP_URL` | Optional public base URL fallback; kept for client-visible configuration compatibility |
 
 ---
 
 ## Deploy
 
-Production runs on Vercel (project `cinderpass`, domains `www.cinderpass.com` and
-`cinderpass.com`). Redis is a standalone Upstash database, not a Vercel Marketplace store.
+Production runs on Cloudflare Workers (`wrangler.jsonc`, Worker `cinderpass`, custom domain
+`www.cinderpass.com`). Everything except `/api/*`, `/secret/*` and `/request/*` is a static file
+from `out/`, served by Cloudflare without running the Worker. Redis is a standalone Upstash database.
 
-1. Set `KV_REST_API_URL`/`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_*`), the Mailgun
-   settings and `APP_URL=https://www.cinderpass.com` in the project's production env.
-2. Deploy from a clean checkout (for example `git worktree add --detach`), not a working
-   folder, so Git-ignored local files are not uploaded:
-   `vercel deploy --prod --build-env GITHUB_SHA=$(git rev-parse HEAD)` (the SHA feeds `/api/version`).
-3. There are no migrations or scheduled jobs.
+One-time setup:
 
-The rate limiter reads the client IP from the first `X-Forwarded-For` entry, which Vercel
-overwrites (it also honours DigitalOcean's `do-connecting-ip` if present). Behind another
-proxy, make sure clients cannot set that entry themselves.
+1. Move the `cinderpass.com` DNS zone to Cloudflare (custom domains need the zone there), and add
+   a Redirect Rule from `cinderpass.com/*` to `https://www.cinderpass.com/${1}`.
+2. `npx wrangler login`, then `npx wrangler secret put KV_REST_API_URL` and
+   `npx wrangler secret put KV_REST_API_TOKEN`.
+
+Each deploy, from a clean checkout (for example `git worktree add --detach`) so Git-ignored
+local `.env*` files cannot change the build:
+
+```bash
+APP_URL=https://www.cinderpass.com npm run deploy
+```
+
+The build bakes in the commit SHA (from `git rev-parse HEAD`, or `GITHUB_SHA` /
+`WORKERS_CI_COMMIT_SHA` in CI), shown in the footer and at `/api/version`. Analytics variables
+(`ANALYTICS_*`) are also read at build time. With Cloudflare Workers Builds (Git integration),
+set the build command to `npm run build`, the deploy command to `npx wrangler deploy`, and
+`APP_URL` as a build variable. There are no migrations or scheduled jobs.
+
+Rate limits are counted in Redis per client IP, taken from `CF-Connecting-IP`, which Cloudflare
+sets at its edge. Other forwarding headers are ignored because clients control them.
+
 ---
 
 ## API
@@ -145,6 +164,7 @@ proxy, make sure clients cannot set that entry themselves.
 | `GET` | `/api/retrieve/:id` | Fetch metadata (passphrase required, label) without burning |
 | `POST` | `/api/retrieve/:id` | Burn and retrieve ciphertext |
 | `POST` | `/api/requests` | Create a secret request page |
+| `GET` | `/api/requests/:token` | Request label, note, expiry and state (used by the request page) |
 | `POST` | `/api/requests/:token/submit` | Submit a secret in response to a request |
 | `GET` | `/api/version` | Returns deployed commit SHA and build time |
 
@@ -152,10 +172,10 @@ proxy, make sure clients cannot set that entry themselves.
 
 ## Stack
 
-- [Next.js](https://nextjs.org) 16 — App Router, React Server Components
+- [Next.js](https://nextjs.org) 16 — App Router, static export
 - [Upstash Redis](https://upstash.com) — serverless Redis over HTTP; key expiry and Lua scripts
 - [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) — browser-native AES-256-GCM encryption
-- Vercel — hosting
+- [Cloudflare Workers](https://developers.cloudflare.com/workers/) — static assets and the API Worker
 
 ---
 

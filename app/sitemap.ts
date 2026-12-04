@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next';
 import { getConfiguredBaseUrl } from '@/lib/utils';
 
+export const dynamic = 'force-static';
+
 const base = getConfiguredBaseUrl();
 
 export default function sitemap(): MetadataRoute.Sitemap {
