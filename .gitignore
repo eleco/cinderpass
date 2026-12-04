@@ -1,5 +1,7 @@
 .next
 out
+test-results
+playwright-report
 node_modules
 .wrangler
 .vercel

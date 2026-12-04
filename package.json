@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "check:live": "node scripts/check-live.mts"
+    "check:live": "node scripts/check-live.mts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@upstash/redis": "^1.40.0",
@@ -22,6 +23,7 @@
     "react-dom": "19.2.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.15.29",
     "@types/react": "^19.2.2",

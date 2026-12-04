@@ -37,10 +37,12 @@ function useCopyButton() {
 }
 
 function PassphraseInput({
+  id,
   value,
   onChange,
   placeholder,
 }: {
+  id: string;
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
@@ -49,6 +51,7 @@ function PassphraseInput({
   return (
     <div style={{ position: 'relative' }}>
       <input
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -196,13 +199,13 @@ export function SecretCreateForm() {
         </div>
         <div className="row">
           <div>
-            <label className="label">Extra password (optional)</label>
-            <PassphraseInput value={passphrase} onChange={setPassphrase} placeholder="" />
+            <label className="label" htmlFor="secret-passphrase">Extra password (optional)</label>
+            <PassphraseInput id="secret-passphrase" value={passphrase} onChange={setPassphrase} placeholder="" />
             <p className="field-hint">They'll need it to open the message. Tell them in person or by phone.</p>
           </div>
           <div>
-            <label className="label">Delete if not opened within</label>
-            <select value={ttlHours} onChange={(e) => setTtlHours(e.target.value)}>
+            <label className="label" htmlFor="secret-ttl">Delete if not opened within</label>
+            <select id="secret-ttl" value={ttlHours} onChange={(e) => setTtlHours(e.target.value)}>
               <option value="1">1 hour</option>
               <option value="24">1 day</option>
               <option value="168">7 days</option>
@@ -210,8 +213,8 @@ export function SecretCreateForm() {
           </div>
         </div>
         <div>
-          <label className="label">Title (optional)</label>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Example: Where the key is" maxLength={140} />
+          <label className="label" htmlFor="secret-title">Title (optional)</label>
+          <input id="secret-title" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Example: Where the key is" maxLength={140} />
           <p className="field-hint">Shown before they open it, and not locked. Don't put the secret here.</p>
         </div>
       </div>
@@ -283,17 +286,17 @@ export function SecretRequestForm() {
     <form className="form-pinned" onSubmit={onSubmit}>
       <div className="form-fields">
         <div>
-          <label className="label">What are you asking for?</label>
-          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Example: The gate code" required maxLength={100} />
+          <label className="label" htmlFor="request-label">What are you asking for?</label>
+          <input id="request-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Example: The gate code" required maxLength={100} />
         </div>
         <div className="row">
           <div>
-            <label className="label">Note to them (optional)</label>
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Example: Thanks!" maxLength={140} />
+            <label className="label" htmlFor="request-note">Note to them (optional)</label>
+            <input id="request-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Example: Thanks!" maxLength={140} />
           </div>
           <div>
-            <label className="label">Link works for</label>
-            <select value={ttlHours} onChange={(e) => setTtlHours(e.target.value)}>
+            <label className="label" htmlFor="request-ttl">Link works for</label>
+            <select id="request-ttl" value={ttlHours} onChange={(e) => setTtlHours(e.target.value)}>
               <option value="1">1 hour</option>
               <option value="24">1 day</option>
               <option value="168">7 days</option>
@@ -431,10 +434,11 @@ export function SecretReader({ id }: { id: string }) {
       ) : null}
       <div className="notice small">You can only see this message once. Keep this page open until you've copied or noted it down.</div>
       {metaLoaded && passphraseRequired && !revealed ? <div>
-        <label className="label">
+        <label className="label" htmlFor="reveal-passphrase">
           Enter the password they gave you
         </label>
         <PassphraseInput
+          id="reveal-passphrase"
           value={passphrase}
           onChange={setPassphrase}
           placeholder=""
@@ -540,12 +544,12 @@ export function RequestSubmitForm({
         <div className="small muted" style={{ marginTop: 6 }}>Expires {expiryLabel}</div>
       </div>
       <div>
-        <label className="label">Your answer</label>
-        <textarea ref={secretInput} value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Type what they asked for" required />
+        <label className="label" htmlFor="answer-message">Your answer</label>
+        <textarea id="answer-message" ref={secretInput} value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Type what they asked for" required />
       </div>
       <div>
-        <label className="label">Extra password (optional)</label>
-        <PassphraseInput value={passphrase} onChange={setPassphrase} placeholder="" />
+        <label className="label" htmlFor="answer-passphrase">Extra password (optional)</label>
+        <PassphraseInput id="answer-passphrase" value={passphrase} onChange={setPassphrase} placeholder="" />
         <p className="field-hint">They'll need it to open your answer. Tell them in person or by phone.</p>
       </div>
       <button>Send privately</button>

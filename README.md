@@ -134,13 +134,26 @@ docker run -d --rm --name cp-srh --network cp-test -p 8079:80 -e SRH_MODE=env \
 TEST_REDIS_URL=http://localhost:8079 npm test
 ```
 
-The end-to-end suite drives every flow (create, passphrase, destroy, request, rate limit) against
-a running site, including the client-side encryption. It uses that site's database, and opens or
-destroys everything it creates. It is skipped unless `PREVIEW_URL` is set:
+The browser tests (`e2e/`, Playwright) use the site the way people do. Separate browser
+sessions play the sender and the recipient: create a secret, open it once, see it gone; a
+passphrase with a wrong then a right guess; deleting before it is opened; answering a request
+link; and a damaged link that must not burn the secret. They also watch the network traffic to
+check that the plaintext and passphrase never leave the sender's browser and that the key in the
+link never reaches the server, and they fail on any browser console error, including CSP
+violations. They use the target site's database, and open or delete everything they create:
 
 ```bash
-PREVIEW_URL=http://localhost:8787 npx vitest run __tests__/e2e        # against npm run preview
-PREVIEW_URL=https://www.cinderpass.com npx vitest run __tests__/e2e   # against production
+npx playwright install chromium                          # once
+npm run test:e2e                                         # against npm run preview (started if needed)
+BASE_URL=https://www.cinderpass.com npm run test:e2e     # against production
+```
+
+The API smoke test (`__tests__/e2e`, Vitest) calls the API directly, with the same client-side
+encryption, and also checks rate limiting. It is skipped unless `PREVIEW_URL` is set:
+
+```bash
+PREVIEW_URL=http://localhost:8787 npx vitest run __tests__/e2e
+PREVIEW_URL=https://www.cinderpass.com npx vitest run __tests__/e2e
 ```
 
 `npm run check:live` checks the live site's redirects, HTTPS, headers, Worker routes and deployed
@@ -186,8 +199,8 @@ APP_URL=https://www.cinderpass.com npm run deploy
 cd - && git worktree remove ../cinderpass-deploy
 ```
 
-After deploying, run `npm run check:live` and, for the full flows, the end-to-end suite against
-production (see Testing).
+After deploying, run `npm run check:live` and, for the full flows, the browser tests against
+production: `BASE_URL=https://www.cinderpass.com npm run test:e2e` (see Testing).
 
 The build bakes in the commit SHA (from `git rev-parse HEAD`, or `GITHUB_SHA` /
 `WORKERS_CI_COMMIT_SHA` in CI), shown in the footer and at `/api/version`. With Cloudflare
