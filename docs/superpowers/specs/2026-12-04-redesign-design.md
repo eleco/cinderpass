@@ -69,6 +69,14 @@ people to it.
   trust points ("Encrypted on your device", "Opens once", "See when it's read") · "Your links"
   (only when the browser has made links) · "How it works" as three numbered plain steps ·
   a short question list · a one-line footer.
+- **Top bar on the content column:** the bar is limited to the same centre column as the page
+  (about 584px on home and recipient pages, matching wider reading pages), so the logo lines up
+  with the headline instead of sitting at the window's far left.
+- **Phones (390px wide, mockup "mobile-and-bar"):** one column; the top bar keeps the logo, the
+  theme switch and a ☰ button whose panel lists How it works, Compare tools, Password generator,
+  FAQ and GitHub (✕ closes it); the two tabs split the box width evenly and never wrap; the main
+  button is full width under "More options"; the options stack in one column; the three trust
+  points wrap onto two lines.
 - **Recipient pages** (mockup "recipient pages"): one card per page, the secret's title or the
   request label as a small tag, the main button full width, a one-line hint under it. After
   opening: the message in a code block, Copy, then the "make your own link" line. "How is this
@@ -98,8 +106,8 @@ people to it.
   build hash), identical on every page.
 - **Logo files:** one SVG component (`components/Logo.tsx`), `app/icon.svg` for the favicon, and
   the OG image regenerated with `scripts/make-og-image.mts` using the new logo and palette.
-- **Mobile first:** one column already; check at 390px wide that the box, tabs and buttons fit
-  without horizontal scroll.
+- **Mobile checks:** screenshots at 390px of every page; no horizontal scroll; tap targets at least
+  44px high.
 
 ## Testing
 
