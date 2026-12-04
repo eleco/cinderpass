@@ -10,7 +10,8 @@ const assets = vi.fn(async (input: Request | string) => {
   const path = new URL(typeof input === 'string' ? input : input.url).pathname;
   return new Response(`asset:${path}`, { headers: { 'Content-Type': 'text/html', 'Cache-Control': 'public' } });
 });
-const env: Env = { ASSETS: { fetch: assets } };
+const allow = { limit: async () => ({ success: true }) };
+const env: Env = { ASSETS: { fetch: assets }, RATE_LIMIT_10: allow, RATE_LIMIT_20: allow, RATE_LIMIT_30: allow };
 const call = (path: string, init?: RequestInit) => worker.fetch(new Request(`https://www.cinderpass.com${path}`, init), env);
 
 beforeEach(() => { vi.clearAllMocks(); });

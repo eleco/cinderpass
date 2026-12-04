@@ -1,20 +1,22 @@
-import { getRedis } from './redis';
+// Per-client request limits, counted by Cloudflare's rate-limiting binding: counters live in
+// Cloudflare's memory at each location, so rejected requests never reach Upstash.
+// Counts are approximate and per location; the store's own guarantees (one-time burn,
+// passphrase lockout) do not depend on them.
 
-// Fixed-window limiter shared by every Worker isolate. An in-memory limiter would be
-// per-isolate on Cloudflare and so would limit almost nothing.
-const INCR = `
-local n = redis.call('INCR', KEYS[1])
-if n == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
-return n
-`;
+export type RateLimiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
 
-export async function checkRateLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
+// One binding per allowance, each per 60 seconds (see wrangler.jsonc "ratelimits").
+export type RateLimiters = {
+  RATE_LIMIT_10: RateLimiter;
+  RATE_LIMIT_20: RateLimiter;
+  RATE_LIMIT_30: RateLimiter;
+};
+
+export async function checkRateLimit(limiter: RateLimiter, key: string): Promise<boolean> {
   try {
-    const count = await getRedis().eval<string[], number>(INCR, [`ratelimit:${key}`], [String(windowMs)]);
-    return Number(count) <= limit;
+    return (await limiter.limit({ key })).success;
   } catch (error) {
-    // Fail open: the limiter guards against abuse, and the store itself
-    // (one-time burn, passphrase lockout) does not depend on it.
+    // Fail open: a limiter outage should not take the API down with it.
     console.error('[ratelimit]', error);
     return true;
   }

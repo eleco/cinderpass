@@ -106,7 +106,7 @@ const sections = [
     items: [
       {
         q: 'What data does Cinderpass store?',
-        a: 'For each secret: the ciphertext, IV, the title (if provided), the expiry timestamp, a hash of the destroy token, a failed-passphrase-attempt counter, and — when a passphrase is used — the salt and a hash of the derived verifier. Rate limiting keeps a per-IP request counter for one minute. The server never stores plaintext, the decryption key, or the passphrase itself.',
+        a: 'For each secret: the ciphertext, IV, the title (if provided), the expiry timestamp, a hash of the destroy token, a failed-passphrase-attempt counter, and — when a passphrase is used — the salt and a hash of the derived verifier. The server never stores plaintext, the decryption key, or the passphrase itself.',
       },
       {
         q: 'How long is data retained?',

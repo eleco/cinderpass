@@ -1,49 +1,37 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { checkRateLimit, getIp, type RateLimiter } from '@/lib/ratelimit';
 
-// In-memory stand-in for the Lua INCR/PEXPIRE script; the real script runs in
-// __tests__/integration when TEST_REDIS_URL is set.
-const counters = new Map<string, { n: number; until: number }>();
-const evalMock = vi.fn(async (_script: string, [key]: string[], [windowMs]: string[]) => {
-  const now = Date.now();
-  const entry = counters.get(key);
-  if (!entry || entry.until <= now) { counters.set(key, { n: 1, until: now + Number(windowMs) }); return 1; }
-  return ++entry.n;
-});
-vi.mock('@/lib/redis', () => ({ getRedis: () => ({ eval: evalMock }) }));
-
-import { checkRateLimit, getIp } from '@/lib/ratelimit';
-
-afterEach(() => { vi.useRealTimers(); counters.clear(); evalMock.mockClear(); });
+// Stand-in for Cloudflare's rate-limiting binding: a fixed allowance per key.
+function fakeLimiter(allowance: number) {
+  const counts = new Map<string, number>();
+  return {
+    limit: vi.fn(async ({ key }: { key: string }) => {
+      const n = (counts.get(key) ?? 0) + 1;
+      counts.set(key, n);
+      return { success: n <= allowance };
+    }),
+  } satisfies RateLimiter;
+}
 
 describe('checkRateLimit', () => {
-  it('allows requests up to the limit and blocks the next one', async () => {
-    for (let i = 0; i < 5; i++) expect(await checkRateLimit('k', 5, 60_000)).toBe(true);
-    expect(await checkRateLimit('k', 5, 60_000)).toBe(false);
+  it('allows requests up to the binding limit and blocks the next one', async () => {
+    const limiter = fakeLimiter(3);
+    for (let i = 0; i < 3; i++) expect(await checkRateLimit(limiter, 'k')).toBe(true);
+    expect(await checkRateLimit(limiter, 'k')).toBe(false);
   });
 
-  it('namespaces keys and passes the window to Redis', async () => {
-    await checkRateLimit('secrets:1.2.3.4', 5, 1234);
-    expect(evalMock).toHaveBeenCalledWith(expect.any(String), ['ratelimit:secrets:1.2.3.4'], ['1234']);
+  it('passes the key through, so endpoints and clients get separate counters', async () => {
+    const limiter = fakeLimiter(1);
+    expect(await checkRateLimit(limiter, 'secrets:1.2.3.4')).toBe(true);
+    expect(await checkRateLimit(limiter, 'secrets:5.6.7.8')).toBe(true);
+    expect(await checkRateLimit(limiter, 'reveal:1.2.3.4')).toBe(true);
+    expect(limiter.limit).toHaveBeenCalledWith({ key: 'secrets:1.2.3.4' });
   });
 
-  it('allows requests again after the window expires', async () => {
-    vi.useFakeTimers();
-    for (let i = 0; i < 3; i++) await checkRateLimit('w', 3, 1000);
-    expect(await checkRateLimit('w', 3, 1000)).toBe(false);
-    vi.advanceTimersByTime(1001);
-    expect(await checkRateLimit('w', 3, 1000)).toBe(true);
-  });
-
-  it('uses separate counters per key', async () => {
-    for (let i = 0; i < 3; i++) await checkRateLimit('a', 3, 60_000);
-    expect(await checkRateLimit('a', 3, 60_000)).toBe(false);
-    expect(await checkRateLimit('b', 3, 60_000)).toBe(true);
-  });
-
-  it('fails open when Redis is unavailable', async () => {
+  it('fails open when the binding throws', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    evalMock.mockRejectedValueOnce(new Error('down'));
-    expect(await checkRateLimit('x', 1, 60_000)).toBe(true);
+    const limiter: RateLimiter = { limit: async () => { throw new Error('unavailable'); } };
+    expect(await checkRateLimit(limiter, 'x')).toBe(true);
     spy.mockRestore();
   });
 });

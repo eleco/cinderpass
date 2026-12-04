@@ -1,11 +1,12 @@
 import { randomBytes } from 'crypto';
 import { logRouteError, requireStore, validateCiphertextPayload } from '@/lib/api';
-import { checkRateLimit, getIp, rateLimitResponse } from '@/lib/ratelimit';
+import { checkRateLimit, getIp, rateLimitResponse, type RateLimiters } from '@/lib/ratelimit';
 import {
   createRequest, createSecret, destroySecret, getRequest, getSecretMetadata, revealSecret, submitToRequest,
   type ClosedReason,
 } from '@/lib/store';
 import { addHours, getBaseUrl, sanitizeNote } from '@/lib/utils';
+import type { Env } from './env';
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -56,15 +57,17 @@ function closedResponse(state: { state: 'missing' } | { state: 'closed'; reason:
   return json({ error: 'Secret already opened or destroyed' }, 410);
 }
 
-type Handler = (request: Request, param: string) => Promise<Response>;
+type Inner = (request: Request, param: string) => Promise<Response>;
+export type Handler = (request: Request, param: string, env: Env) => Promise<Response>;
 
-// Each handler: rate limit, store check, then the operation. Errors map to 400 or 500.
-function route(name: string, limit: number, handler: Handler): Handler {
-  return async (request, param) => {
+// Each handler: rate limit (requests per minute per client), store check, then the operation.
+// The name keeps each endpoint's counter separate. Errors map to 400 or 500.
+function route(name: string, perMinute: keyof RateLimiters, handler: Inner): Handler {
+  return async (request, param, env) => {
     try {
+      if (!(await checkRateLimit(env[perMinute], `${name}:${getIp(request)}`))) return rateLimitResponse();
       const configError = requireStore();
       if (configError) return configError;
-      if (!(await checkRateLimit(`${name}:${getIp(request)}`, limit, 60_000))) return rateLimitResponse();
       return await handler(request, param);
     } catch (error) {
       if (error instanceof BadRequest) return json({ error: error.message }, 400);
@@ -74,7 +77,7 @@ function route(name: string, limit: number, handler: Handler): Handler {
   };
 }
 
-export const createSecretHandler = route('secrets', 10, async (request) => {
+export const createSecretHandler = route('secrets', 'RATE_LIMIT_10', async (request) => {
   const body = await readJson<SecretBody>(request);
   const secret = parseSecretBody(body);
   const destroyToken = randomBytes(32).toString('hex');
@@ -82,7 +85,7 @@ export const createSecretHandler = route('secrets', 10, async (request) => {
   return json({ url: `${getBaseUrl(request)}/secret/${id}`, id, destroyToken });
 });
 
-export const destroySecretHandler = route('destroy', 20, async (request, id) => {
+export const destroySecretHandler = route('destroy', 'RATE_LIMIT_20', async (request, id) => {
   const body = await readJson<{ destroyToken: string }>(request);
   const destroyToken = str(body.destroyToken);
   if (!destroyToken) throw new BadRequest('destroyToken is required');
@@ -96,7 +99,7 @@ export const destroySecretHandler = route('destroy', 20, async (request, id) => 
   return json({ destroyed: true });
 });
 
-export const secretMetadataHandler = route('retrieve', 20, async (_request, id) => {
+export const secretMetadataHandler = route('retrieve', 'RATE_LIMIT_20', async (_request, id) => {
   const secret = await getSecretMetadata(id);
   if (secret.state !== 'active') return closedResponse(secret);
   return json({ passphraseRequired: secret.passphraseRequired, passphraseSalt: secret.passphraseSalt, note: secret.note });
@@ -104,7 +107,7 @@ export const secretMetadataHandler = route('retrieve', 20, async (_request, id) 
 
 // Passphrase guesses are capped per secret by the store's lockout; this limit only
 // bounds how fast one client can hit the endpoint.
-export const revealSecretHandler = route('reveal', 20, async (request, id) => {
+export const revealSecretHandler = route('reveal', 'RATE_LIMIT_20', async (request, id) => {
   const body = await request.json().catch(() => ({})) as { passphraseVerifier?: unknown };
   const candidate = str(body?.passphraseVerifier);
   const verifier = candidate && candidate.length <= 128 ? candidate : null;
@@ -127,7 +130,7 @@ export const revealSecretHandler = route('reveal', 20, async (request, id) => {
   return json({ ...result.payload, openedAt: new Date().toISOString() });
 });
 
-export const createRequestHandler = route('requests', 10, async (request) => {
+export const createRequestHandler = route('requests', 'RATE_LIMIT_10', async (request) => {
   const body = await readJson<{ label: string; note: string; ttlHours: number }>(request);
   const label = str(body.label)?.trim();
   if (!label) throw new BadRequest('label is required');
@@ -136,14 +139,14 @@ export const createRequestHandler = route('requests', 10, async (request) => {
 });
 
 // Replaces the server-rendered request page: the static page loads this on open.
-export const requestMetadataHandler = route('request-info', 30, async (_request, token) => {
+export const requestMetadataHandler = route('request-info', 'RATE_LIMIT_30', async (_request, token) => {
   const result = await getRequest(token);
   if (result.state === 'missing') return json({ error: 'Request not found' }, 404);
   if (result.state === 'closed') return json({ error: 'Request is closed' }, 410);
   return json({ state: result.state, label: result.label, note: result.note, expiresAt: result.expiresAt.toISOString() });
 });
 
-export const submitToRequestHandler = route('submit', 10, async (request, token) => {
+export const submitToRequestHandler = route('submit', 'RATE_LIMIT_10', async (request, token) => {
   const secret = parseSecretBody(await readJson<SecretBody>(request));
   const result = await submitToRequest(token, secret);
   if (result.state === 'missing') return json({ error: 'Request not found' }, 404);

@@ -1,17 +1,14 @@
 import { securityHeaders } from '@/lib/security-headers';
 import {
   createRequestHandler, createSecretHandler, destroySecretHandler, requestMetadataHandler,
-  revealSecretHandler, secretMetadataHandler, submitToRequestHandler,
+  revealSecretHandler, secretMetadataHandler, submitToRequestHandler, type Handler,
 } from './api';
+import type { Env } from './env';
+
+export type { Env };
 
 // Everything else on the site is a static file served by Cloudflare without invoking this
 // Worker. It runs first only for the paths listed in wrangler.jsonc's run_worker_first.
-
-export type Env = {
-  ASSETS: { fetch(request: Request | string): Promise<Response> };
-};
-
-type Handler = (request: Request, param: string) => Promise<Response>;
 
 // Secret ids and request tokens are base64url (lib/utils.ts createToken).
 const PARAM = '([A-Za-z0-9_-]{1,64})';
@@ -54,7 +51,7 @@ async function dispatch(request: Request, env: Env): Promise<Response> {
       const match = pattern.exec(pathname);
       if (!match) continue;
       if (request.method !== method) { methodMismatch = true; continue; }
-      return handler(request, match[1] ?? '');
+      return handler(request, match[1] ?? '', env);
     }
     return methodMismatch
       ? Response.json({ error: 'Method not allowed' }, { status: 405 })

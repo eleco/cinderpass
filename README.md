@@ -154,8 +154,11 @@ The build bakes in the commit SHA (from `git rev-parse HEAD`, or `GITHUB_SHA` /
 set the build command to `npm run build`, the deploy command to `npx wrangler deploy`, and
 `APP_URL` as a build variable. There are no migrations or scheduled jobs.
 
-Rate limits are counted in Redis per client IP, taken from `CF-Connecting-IP`, which Cloudflare
-sets at its edge. Other forwarding headers are ignored because clients control them.
+Rate limits use Cloudflare's rate-limiting binding (`ratelimits` in `wrangler.jsonc`), keyed per
+endpoint and client IP from `CF-Connecting-IP`, which Cloudflare sets at its edge; other forwarding
+headers are ignored because clients control them. Counters live in Cloudflare's memory per location
+and are approximate, and rejected requests cost no Upstash commands. For heavier abuse, add a WAF
+rate-limiting rule on `/api/` in the Cloudflare dashboard, which blocks before the Worker runs.
 
 ---
 
