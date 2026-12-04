@@ -1,7 +1,7 @@
 import { pageMetadata } from '@/lib/metadata';
 import { JsonLd } from '@/components/JsonLd';
 import { getConfiguredBaseUrl } from '@/lib/utils';
-import { SiteFooter } from '@/components/SiteFooter';
+import { PageShell } from '@/components/PageShell';
 
 export const metadata = pageMetadata({
   title: 'One-Time Secret Alternatives in 2026',
@@ -87,25 +87,19 @@ const faqSchema = {
 
 export default function OTSAlternativesPage() {
   return (
-    <main className="dest-shell">
+    <PageShell width="wide">
       <JsonLd data={faqSchema} />
-      <div className="dest-container" style={{ width: 'min(980px, calc(100vw - 2rem))' }}>
-
-        <div className="dest-brand">
-          <a href="/" className="badge badge-solid">Cinderpass</a>
-        </div>
-
-        <article style={{ display: 'grid', gap: '2rem' }}>
+      <article className="prose">
 
           {/* Header */}
-          <header style={{ display: 'grid', gap: '0.75rem' }}>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--muted)' }}>
+          <header className="hero">
+            <div className="eyebrow">
               Guide · Updated 2026
             </div>
-            <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', letterSpacing: '-0.04em', fontSize: 'clamp(1.8rem, 5vw, 2.8rem)', lineHeight: 1.05 }}>
+            <h1>
               One-Time Secret alternatives in 2026
             </h1>
-            <p style={{ margin: 0, fontSize: '1.1rem', color: 'var(--muted)', lineHeight: 1.6 }}>
+            <p className="lede">
               One-Time Secret popularised the burn-after-read category in 2012. Since then, the encryption
               model has moved on. Here is an honest comparison of the best alternatives — what each one
               actually does with your secret, verified from source code and documentation.
@@ -113,11 +107,11 @@ export default function OTSAlternativesPage() {
           </header>
 
           {/* Why people look */}
-          <section style={{ display: 'grid', gap: '1rem' }}>
-            <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', fontSize: '1.5rem' }}>
+          <section>
+            <h2>
               Why people look for alternatives
             </h2>
-            <p style={{ margin: 0, lineHeight: 1.7 }}>
+            <p>
               One-Time Secret remains the most recognised tool in this category and still works well for
               casual use. But the original architecture has a meaningful limitation: encryption happens on
               the server, not in your browser. Your secret travels to their infrastructure in plaintext
@@ -125,7 +119,7 @@ export default function OTSAlternativesPage() {
               the decryption — which is a different trust model from tools where the key never leaves
               your device.
             </p>
-            <p style={{ margin: 0, lineHeight: 1.7 }}>
+            <p>
               Teams with stricter security requirements, or those sharing anything beyond low-sensitivity
               content, typically want browser-side encryption: the server stores only ciphertext and has
               no mechanism to decrypt it, regardless of who asks.
@@ -133,15 +127,15 @@ export default function OTSAlternativesPage() {
           </section>
 
           {/* Criteria */}
-          <section style={{ display: 'grid', gap: '1rem' }}>
-            <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', fontSize: '1.5rem' }}>
+          <section>
+            <h2>
               What to look for
             </h2>
-            <p style={{ margin: 0, lineHeight: 1.7 }}>
+            <p>
               Not all burn-after-read tools are equivalent. These are the questions that separate a strong
               security model from a weaker one:
             </p>
-            <ul style={{ margin: 0, paddingLeft: '1.4rem', display: 'grid', gap: '0.5rem', lineHeight: 1.7 }}>
+            <ul>
               <li><strong>Where does encryption happen?</strong> Browser-side means the server only ever sees ciphertext. Server-side means the server received your plaintext.</li>
               <li><strong>Does the server hold the decryption key?</strong> If yes, a compromised or subpoenaed server can expose your secrets.</li>
               <li><strong>Does a wrong passphrase burn the secret?</strong> If so, a typo destroys the secret before the recipient ever sees it — a significant usability and security problem.</li>
@@ -152,57 +146,51 @@ export default function OTSAlternativesPage() {
           </section>
 
           {/* Comparison table */}
-          <section style={{ display: 'grid', gap: '1rem' }}>
-            <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', fontSize: '1.5rem' }}>
+          <section>
+            <h2>
               Comparison at a glance
             </h2>
-            <div style={{ overflowX: 'auto', borderRadius: '16px', border: '1px solid var(--border)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', minWidth: 900 }}>
+            <div className="table-scroll">
+              <table className="compare-table">
                 <thead>
-                  <tr style={{ background: 'rgba(29,35,62,0.04)', textAlign: 'left' }}>
-                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Tool</th>
-                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Encryption</th>
-                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Safe passphrase</th>
-                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Locks after wrong guesses</th>
-                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Read receipts</th>
-                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Request flow</th>
-                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Destroy before open</th>
-                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Open source</th>
+                  <tr>
+                    <th>Tool</th>
+                    <th>Encryption</th>
+                    <th>Safe passphrase</th>
+                    <th>Locks after wrong guesses</th>
+                    <th>Read receipts</th>
+                    <th>Request flow</th>
+                    <th>Destroy before open</th>
+                    <th>Open source</th>
                   </tr>
                 </thead>
                 <tbody>
                   {COMPARISON.map((row, i) => (
-                    <tr
-                      key={row.name}
-                      style={{
-                        background: row.highlight ? 'rgba(255,107,61,0.06)' : i % 2 === 0 ? 'transparent' : 'rgba(29,35,62,0.02)',
-                        fontWeight: row.highlight ? 600 : 400,
-                      }}
-                    >
-                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{row.name}</td>
-                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)', color: row.enc === 'Server' ? 'var(--danger)' : 'var(--success)' }}>{row.enc === 'Server' ? 'Server (can decrypt)' : 'Browser'}</td>
-                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.safePass)}</td>
-                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.lockout)}</td>
-                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.receipts)}</td>
-                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.request)}</td>
-                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.destroy)}</td>
-                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.oss)}</td>
+                    <tr key={row.name} className={row.highlight ? 'row-highlight' : undefined}>
+                      <td>{row.name}</td>
+                      <td className={row.enc === 'Server' ? 'error' : 'success'}>{row.enc === 'Server' ? 'Server (can decrypt)' : 'Browser'}</td>
+                      <td>{cell(row.safePass)}</td>
+                      <td>{cell(row.lockout)}</td>
+                      <td>{cell(row.receipts)}</td>
+                      <td>{cell(row.request)}</td>
+                      <td>{cell(row.destroy)}</td>
+                      <td>{cell(row.oss)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)', lineHeight: 1.5 }}>
+            <p className="footnote">
               "Safe passphrase" means a wrong passphrase does not burn the secret. "Locks after wrong guesses" means the secret locks after a set number of wrong passphrases, so a leaked link cannot be guessed open; ¹ PrivateBin checks the password in the browser, so its server cannot count wrong tries. "Not documented" means the tool's own documentation does not say. Verified from source code and official documentation in April 2026; all tools re-checked for lockout and read receipts in December 2026.
             </p>
           </section>
 
           {/* Which one */}
-          <section style={{ display: 'grid', gap: '1rem' }}>
-            <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', fontSize: '1.5rem' }}>
+          <section>
+            <h2>
               Which one should you use?
             </h2>
-            <ul style={{ margin: 0, paddingLeft: '1.4rem', display: 'grid', gap: '0.6rem', lineHeight: 1.7 }}>
+            <ul>
               <li><strong>You need to collect a secret from someone, not just send one →</strong> Cinderpass or 1time.io (browser-side, the answer comes back to you), or Password Pusher (server-side)</li>
               <li><strong>You want to know when your secret was read, without an account →</strong> Cinderpass</li>
               <li><strong>You want a full audit trail of who viewed it and from where →</strong> Password Pusher</li>
@@ -218,43 +206,34 @@ export default function OTSAlternativesPage() {
           </section>
 
           {/* FAQ */}
-          <section style={{ display: 'grid', gap: '1rem' }}>
-            <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', fontSize: '1.5rem' }}>
+          <section>
+            <h2>
               Frequently asked questions
             </h2>
-            <div style={{ display: 'grid', gap: '1.25rem' }}>
+            <div>
               {faqSchema.mainEntity.map((item) => (
-                <div key={item.name} style={{ display: 'grid', gap: '0.4rem' }}>
-                  <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>{item.name}</h3>
-                  <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>{item.acceptedAnswer.text}</p>
+                <div key={item.name}>
+                  <h3>{item.name}</h3>
+                  <p>{item.acceptedAnswer.text}</p>
                 </div>
               ))}
             </div>
           </section>
 
           {/* CTA */}
-          <div style={{ display: 'grid', gap: '0.75rem', padding: '1.5rem', borderRadius: '20px', background: 'var(--surface)', border: '1px solid var(--border)', textAlign: 'center' }}>
-            <strong style={{ fontSize: '1.1rem' }}>Try Cinderpass — no account needed</strong>
-            <p style={{ margin: 0, color: 'var(--muted)', lineHeight: 1.6 }}>
-              Browser-side AES-256-GCM encryption, burn-after-read links, passphrase protection, and a request flow for collecting credentials from others.
-            </p>
-            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <a href="/" className="btn btn-primary" style={{ width: 'auto' }}>Share a secret →</a>
-              <a href="/secure-password-sharing" style={{ color: 'var(--muted)', fontSize: '0.9rem', display: 'flex', alignItems: 'center' }}>How it works →</a>
-            </div>
-          </div>
+          <p className="bottom-line">
+            Try Cinderpass, no account needed. <a href="/" className="text-link">Share a secret →</a>
+          </p>
 
           {/* Internal links */}
-          <div style={{ borderTop: '1px solid var(--border)', paddingTop: '1.5rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', fontSize: '0.9rem', color: 'var(--muted)' }}>
-            <a href="/secure-password-sharing" style={{ color: 'var(--accent)' }}>Secure password sharing →</a>
-            <a href="/one-time-link" style={{ color: 'var(--accent)' }}>One-time links →</a>
-            <a href="/send-secret-message" style={{ color: 'var(--accent)' }}>Send a secret message →</a>
-            <a href="/faq" style={{ color: 'var(--accent)' }}>FAQ →</a>
-          </div>
+          <nav className="related" aria-label="More from Cinderpass">
+            <a href="/secure-password-sharing">Secure password sharing →</a>
+            <a href="/one-time-link">One-time links →</a>
+            <a href="/send-secret-message">Send a secret message →</a>
+            <a href="/faq">FAQ →</a>
+          </nav>
 
         </article>
-        <SiteFooter />
-      </div>
-    </main>
+    </PageShell>
   );
 }

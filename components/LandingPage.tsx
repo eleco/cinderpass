@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { JsonLd } from '@/components/JsonLd';
 import { getConfiguredBaseUrl } from '@/lib/utils';
-import { SiteFooter } from '@/components/SiteFooter';
+import { PageShell } from '@/components/PageShell';
 import { SecretCreateForm } from '@/components/forms';
 import { Outbox } from '@/components/Outbox';
 
@@ -61,70 +61,56 @@ export function LandingPage({
   };
 
   return (
-    <main className="dest-shell">
+    <PageShell>
       <JsonLd data={schema} />
-      <div className="dest-container landing-container">
-        <div className="dest-brand">
-          <a href="/" className="badge badge-solid">Cinderpass</a>
-        </div>
+      <section className="hero">
+        <p className="eyebrow">{subtitle}</p>
+        <h1>{title}</h1>
+        <p className="lede">{intro}</p>
+        {form || children ? null : <p className="hero-cta"><a href={ctaHref} className="text-link">{ctaLabel} →</a></p>}
+      </section>
 
-        {/* Hero */}
-        <section className="landing-hero">
-          <p className="eyebrow">{subtitle}</p>
-          <h1 className="landing-h1">{title}</h1>
-          <p className="landing-intro">{intro}</p>
-          {form || children ? null : <a href={ctaHref} className="landing-cta">{ctaLabel} →</a>}
+      {form ? (
+        <section className="send-box" id="send" aria-labelledby="send-heading">
+          <h2 id="send-heading" className="box-heading">{form.heading}</h2>
+          <SecretCreateForm initial={{ text: form.text, title: form.title }} />
         </section>
+      ) : null}
+      {children}
+      {form || children ? <Outbox /> : null}
 
-        {form ? (
-          <section className="card form-card form-card-warm" id="send">
-            <div className="card-header">
-              <div className="card-accent">Try it now</div>
-              <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{form.heading}</h2>
-            </div>
-            <SecretCreateForm initial={{ text: form.text, title: form.title }} />
-          </section>
-        ) : null}
-        {children}
-        {form || children ? <Outbox /> : null}
-
-        {/* Features */}
-        <section className="landing-features">
+      <section className="section">
+        <ul className="feature-list">
           {features.map((f) => (
-            <div key={f.title} className="landing-feature">
+            <li key={f.title}>
               <strong>{f.title}</strong>
-              <p>{f.body}</p>
+              <span>{f.body}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="section" aria-labelledby="faq-heading">
+        <h2 id="faq-heading">Common questions</h2>
+        <div className="qa-list qa-static">
+          {faqs.map((f) => (
+            <div key={f.q} className="qa-item">
+              <h3>{f.q}</h3>
+              <p>{f.a}</p>
             </div>
           ))}
-        </section>
+        </div>
+      </section>
 
-        {/* FAQ */}
-        <section className="landing-faq-section">
-          <h2 className="landing-h2">Common questions</h2>
-          <div className="landing-faq-list">
-            {faqs.map((f) => (
-              <div key={f.q} className="landing-faq-item">
-                <h3 className="landing-faq-q">{f.q}</h3>
-                <p className="landing-faq-a">{f.a}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+      <p className="bottom-line">
+        {bottomLine} <a href={form ? '#send' : ctaHref} className="text-link">{ctaLabel} →</a>
+      </p>
 
-        {/* Bottom CTA */}
-        <section className="landing-bottom-cta">
-          <p>{bottomLine}</p>
-          <a href={form ? '#send' : ctaHref} className="landing-cta">{ctaLabel} →</a>
-        </section>
-
-        <nav aria-label="More from Cinderpass" style={{ display: 'flex', gap: '0.5rem 1.25rem', flexWrap: 'wrap', fontSize: '0.9rem' }}>
-          {RELATED.filter((page) => page.slug !== slug).map((page) => (
-            <a key={page.slug} href={`/${page.slug}`} style={{ color: 'var(--accent)' }}>{page.label} →</a>
-          ))}
-        </nav>
-
-        <SiteFooter />
-      </div>
-    </main>
+      <nav className="related" aria-label="More from Cinderpass">
+        {RELATED.filter((page) => page.slug !== slug).map((page) => (
+          <a key={page.slug} href={`/${page.slug}`}>{page.label}</a>
+        ))}
+      </nav>
+    </PageShell>
   );
 }

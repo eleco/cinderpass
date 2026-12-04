@@ -290,6 +290,11 @@ for (const path of ['/share-door-code', '/share-wifi-password', '/send-password-
   test(`the form on ${path} starts from a template and sends a working link`, async ({ browser }) => {
     const sender = await newPerson(browser);
     await sender.page.goto(path);
+    if (path === '/share-door-code') {
+      // The pre-filled title opens "More options" by itself.
+      await expect(sender.page.getByLabel('Title (optional)')).toBeVisible();
+      await expect(sender.page.getByLabel('Title (optional)')).toHaveValue('Door code');
+    }
     const box = sender.page.getByLabel('Your secret');
     await expect(box).not.toHaveValue('');
     await box.fill(`${await box.inputValue()}4821`);

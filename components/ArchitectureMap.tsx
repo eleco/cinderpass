@@ -61,7 +61,7 @@ export function ArchitectureMap() {
       <section className="architecture-surfaces" aria-labelledby="architecture-surfaces-title">
         <div className="architecture-section-head">
           <div className="eyebrow">System surfaces</div>
-          <h2 id="architecture-surfaces-title" className="landing-h2">Three places, three different trust boundaries.</h2>
+          <h2 id="architecture-surfaces-title">Three places, three different trust boundaries.</h2>
         </div>
 
         <div className="architecture-surface-grid">
@@ -82,7 +82,7 @@ export function ArchitectureMap() {
       <section className="architecture-transfers" aria-labelledby="architecture-transfers-title">
         <div className="architecture-section-head">
           <div className="eyebrow">Data movement</div>
-          <h2 id="architecture-transfers-title" className="landing-h2">What moves, and what stays separated.</h2>
+          <h2 id="architecture-transfers-title">What moves, and what stays separated.</h2>
         </div>
 
         <div className="architecture-transfer-list">
@@ -104,7 +104,7 @@ export function ArchitectureMap() {
       <section className="architecture-split" aria-labelledby="architecture-split-title">
         <div className="architecture-section-head">
           <div className="eyebrow">Key separation</div>
-          <h2 id="architecture-split-title" className="landing-h2">The design works because the two halves stay apart.</h2>
+          <h2 id="architecture-split-title">The design works because the two halves stay apart.</h2>
         </div>
 
         <div className="architecture-split-grid">

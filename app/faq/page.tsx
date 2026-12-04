@@ -2,7 +2,7 @@ import { pageMetadata } from '@/lib/metadata';
 import { FaqAccordion } from '@/components/FaqAccordion';
 import { JsonLd } from '@/components/JsonLd';
 import { getConfiguredBaseUrl } from '@/lib/utils';
-import { SiteFooter } from '@/components/SiteFooter';
+import { PageShell } from '@/components/PageShell';
 
 export const metadata = pageMetadata({
   title: 'FAQ',
@@ -139,23 +139,13 @@ const faqSchema = {
 
 export default function FaqPage() {
   return (
-    <main className="dest-shell">
+    <PageShell width="reading">
       <JsonLd data={faqSchema} />
-      <div className="dest-container" style={{ maxWidth: 780 }}>
-        <div className="dest-brand">
-          <a href="/" className="badge badge-solid">Cinderpass</a>
-        </div>
-        <div style={{ display: 'grid', gap: '0.5rem' }}>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', letterSpacing: '-0.04em', fontSize: 'clamp(2rem, 5vw, 3rem)', lineHeight: 1 }}>
-            Frequently asked questions
-          </h1>
-          <p className="muted" style={{ margin: 0, fontSize: '1.05rem' }}>
-            How Cinderpass works, how strong the security is, and what happens to your secrets.
-          </p>
-        </div>
-        <FaqAccordion sections={sections} />
-        <SiteFooter />
-      </div>
-    </main>
+      <section className="hero">
+        <h1>Frequently asked questions</h1>
+        <p className="lede">How Cinderpass works, how strong the security is, and what happens to your secrets.</p>
+      </section>
+      <FaqAccordion sections={sections} />
+    </PageShell>
   );
 }

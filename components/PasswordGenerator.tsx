@@ -41,19 +41,16 @@ export function PasswordGenerator() {
 
   return (
     <div className="stack">
-      <div className="card form-card form-card-cool">
-        <div className="card-header">
-          <div className="card-accent">Password generator</div>
-          <h3>Your new password</h3>
-        </div>
+      <section className="surface-card" aria-labelledby="generator-heading">
+        <h2 id="generator-heading" className="box-heading">Your new password</h2>
         <div className="stack">
-          <div className="code" aria-live="polite" data-testid="generated-password" style={{ fontSize: '1.15rem', wordBreak: 'break-all', background: 'rgba(29,35,62,0.06)', border: '1px solid var(--border)', borderRadius: '14px', padding: '0.85rem 1rem' }}>
+          <div className="code generated-password" aria-live="polite" data-testid="generated-password">
             {password || ' '}
           </div>
-          <p className={`small ${strength.tone}`} style={{ margin: 0 }}>
+          <p className={`small flush ${strength.tone}`}>
             {strength.label} · about {Math.round(bits)} bits of randomness
           </p>
-          <div className="copy-row" style={{ flexWrap: 'wrap' }}>
+          <div className="button-row">
             <button type="button" onClick={() => setPassword(generatePassword(options))}>New password</button>
             <button type="button" className="secondary" onClick={copy} disabled={!password}>
               {copied ? '✓ Copied' : 'Copy'}
@@ -71,38 +68,34 @@ export function PasswordGenerator() {
               max={64}
               value={options.length}
               onChange={(e) => setOptions({ ...options, length: Number(e.target.value) })}
-              style={{ width: '100%' }}
+              className="range"
             />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem' }}>
+          <div className="check-grid">
             {SETS.map(({ key, label }) => (
-              <label key={key} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.92rem' }}>
+              <label key={key} className="check">
                 <input
                   type="checkbox"
                   checked={options[key]}
                   onChange={(e) => setOptions({ ...options, [key]: e.target.checked })}
-                  style={{ width: 'auto' }}
                 />
                 {label}
               </label>
             ))}
           </div>
-          <p className="field-hint" style={{ margin: 0 }}>
+          <p className="field-hint flush">
             Made in your browser with its secure random generator. It is not sent anywhere unless you
             turn it into a link below.
           </p>
         </div>
-      </div>
+      </section>
 
       {sending ? (
-        <div className="card form-card form-card-warm" id="send">
-          <div className="card-header">
-            <div className="card-accent">Send it securely</div>
-            <h3>Share this password as a one-time link</h3>
-          </div>
+        <section className="send-box" id="send" aria-labelledby="send-heading">
+          <h2 id="send-heading" className="box-heading">Share this password as a one-time link</h2>
           {/* key: a new password starts a fresh form. */}
           <SecretCreateForm key={sending} initial={{ text: sending, title: 'Password' }} />
-        </div>
+        </section>
       ) : null}
     </div>
   );
