@@ -14,21 +14,25 @@ const base = getConfiguredBaseUrl();
 
 // true = ✓, false = –, null = the tool's documentation does not say, string = shown as written.
 type Cell = boolean | null | string;
-type Row = { name: string; enc: 'Browser' | 'Server'; holdsKey: boolean; safePass: Cell; request: Cell; destroy: Cell; oss: Cell; highlight?: boolean };
+type Row = {
+  name: string; enc: 'Browser' | 'Server'; safePass: Cell; lockout: Cell; receipts: Cell; request: Cell; destroy: Cell; oss: Cell;
+  highlight?: boolean;
+};
 
+// Server-side encryption means the server can decrypt; browser-side means it cannot.
 const COMPARISON: Row[] = [
-  { name: 'One-Time Secret', enc: 'Server', holdsKey: true, safePass: false, request: false, destroy: false, oss: true },
-  { name: 'Yopass', enc: 'Browser', holdsKey: false, safePass: false, request: false, destroy: false, oss: true },
-  { name: 'PrivateBin', enc: 'Browser', holdsKey: false, safePass: true, request: false, destroy: true, oss: true },
-  { name: 'Bitwarden Send', enc: 'Browser', holdsKey: false, safePass: true, request: false, destroy: true, oss: true },
-  { name: '1Password sharing', enc: 'Browser', holdsKey: false, safePass: 'Email check instead', request: false, destroy: true, oss: false },
-  { name: '1time.io', enc: 'Browser', holdsKey: false, safePass: true, request: true, destroy: true, oss: true },
-  { name: 'Password Pusher', enc: 'Server', holdsKey: true, safePass: null, request: true, destroy: true, oss: true },
-  { name: 'SnapPass', enc: 'Server', holdsKey: true, safePass: false, request: false, destroy: false, oss: true },
-  { name: 'Hemmelig', enc: 'Browser', holdsKey: false, safePass: null, request: true, destroy: true, oss: 'Source available' },
-  { name: 'scrt.link', enc: 'Browser', holdsKey: false, safePass: null, request: null, destroy: null, oss: true },
-  { name: 'Doppler Share', enc: 'Browser', holdsKey: false, safePass: null, request: false, destroy: null, oss: false },
-  { name: 'Cinderpass', enc: 'Browser', holdsKey: false, safePass: true, request: true, destroy: true, oss: true, highlight: true },
+  { name: 'One-Time Secret', enc: 'Server', safePass: false, lockout: null, receipts: null, request: false, destroy: false, oss: true },
+  { name: 'Yopass', enc: 'Browser', safePass: false, lockout: null, receipts: 'Paid licence', request: false, destroy: false, oss: true },
+  { name: 'PrivateBin', enc: 'Browser', safePass: true, lockout: 'Not possible¹', receipts: null, request: false, destroy: true, oss: true },
+  { name: 'Bitwarden Send', enc: 'Browser', safePass: true, lockout: null, receipts: 'Status only', request: false, destroy: true, oss: true },
+  { name: '1Password sharing', enc: 'Browser', safePass: 'Email check instead', lockout: null, receipts: null, request: false, destroy: true, oss: false },
+  { name: '1time.io', enc: 'Browser', safePass: true, lockout: null, receipts: 'Read or not, no time', request: true, destroy: true, oss: true },
+  { name: 'Password Pusher', enc: 'Server', safePass: null, lockout: 'Tries logged', receipts: '✓ audit log', request: true, destroy: true, oss: true },
+  { name: 'SnapPass', enc: 'Server', safePass: false, lockout: false, receipts: 'Read or not (API)', request: false, destroy: false, oss: true },
+  { name: 'Hemmelig', enc: 'Browser', safePass: null, lockout: null, receipts: 'Webhook (admin)', request: true, destroy: true, oss: 'Source available' },
+  { name: 'scrt.link', enc: 'Browser', safePass: null, lockout: null, receipts: null, request: null, destroy: null, oss: true },
+  { name: 'Doppler Share', enc: 'Browser', safePass: null, lockout: null, receipts: null, request: false, destroy: null, oss: false },
+  { name: 'Cinderpass', enc: 'Browser', safePass: true, lockout: '✓ after 5', receipts: '✓ time + wrong tries', request: true, destroy: true, oss: true, highlight: true },
 ];
 
 const cell = (value: Cell) => (typeof value === 'string' ? value : value === null ? 'Not documented' : value ? '✓' : '–');
@@ -67,7 +71,7 @@ const faqSchema = {
       name: 'What is the best free One-Time Secret alternative?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'For browser-side encryption with no account required, Cinderpass, 1time.io and Yopass are the strongest free alternatives. 1time.io adds file sharing, a CLI and a browser extension. Cinderpass is built for non-technical recipients, locks a secret after five wrong passphrases, and links every deployed build to its source commit. Both have a request flow (ask someone to send a secret to you). All options listed here are free for basic use.',
+        text: 'For browser-side encryption with no account required, Cinderpass, 1time.io and Yopass are the strongest free alternatives. 1time.io adds file sharing, a CLI and a browser extension. Cinderpass is built for non-technical recipients, shows the sender when a secret was opened, locks a secret after five wrong passphrases, and seals request answers to a key only the requester holds. Both have a request flow whose answer comes back to you. All options listed here are free for basic use.',
       },
     },
     {
@@ -85,7 +89,7 @@ export default function OTSAlternativesPage() {
   return (
     <main className="dest-shell">
       <JsonLd data={faqSchema} />
-      <div className="dest-container" style={{ maxWidth: 800 }}>
+      <div className="dest-container" style={{ width: 'min(980px, calc(100vw - 2rem))' }}>
 
         <div className="dest-brand">
           <a href="/" className="badge badge-solid">Cinderpass</a>
@@ -153,16 +157,17 @@ export default function OTSAlternativesPage() {
               Comparison at a glance
             </h2>
             <div style={{ overflowX: 'auto', borderRadius: '16px', border: '1px solid var(--border)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', minWidth: 600 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', minWidth: 900 }}>
                 <thead>
                   <tr style={{ background: 'rgba(29,35,62,0.04)', textAlign: 'left' }}>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Tool</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Encryption</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Server holds key</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Safe passphrase</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Request flow</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Destroy before open</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Open source</th>
+                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Tool</th>
+                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Encryption</th>
+                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Safe passphrase</th>
+                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Locks after wrong guesses</th>
+                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Read receipts</th>
+                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Request flow</th>
+                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Destroy before open</th>
+                    <th style={{ padding: '0.7rem 0.65rem', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Open source</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -174,20 +179,21 @@ export default function OTSAlternativesPage() {
                         fontWeight: row.highlight ? 600 : 400,
                       }}
                     >
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{row.name}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)', color: row.enc === 'Server' ? 'var(--muted)' : 'var(--success)' }}>{row.enc}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)', color: row.holdsKey ? 'var(--danger)' : 'var(--success)' }}>{row.holdsKey ? 'Yes' : 'No'}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{cell(row.safePass)}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{cell(row.request)}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{cell(row.destroy)}</td>
-                      <td style={{ padding: '0.7rem 1rem', borderBottom: '1px solid var(--border)' }}>{cell(row.oss)}</td>
+                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{row.name}</td>
+                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)', color: row.enc === 'Server' ? 'var(--danger)' : 'var(--success)' }}>{row.enc === 'Server' ? 'Server (can decrypt)' : 'Browser'}</td>
+                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.safePass)}</td>
+                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.lockout)}</td>
+                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.receipts)}</td>
+                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.request)}</td>
+                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.destroy)}</td>
+                      <td style={{ padding: '0.65rem 0.65rem', borderBottom: '1px solid var(--border)' }}>{cell(row.oss)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)', lineHeight: 1.5 }}>
-              "Safe passphrase" means a wrong passphrase does not burn the secret. "Not documented" means the tool's own documentation does not say. Verified from source code and official documentation in April 2026; 1time.io, Password Pusher, 1Password, SnapPass, Hemmelig, scrt.link and Doppler Share checked December 2026.
+              "Safe passphrase" means a wrong passphrase does not burn the secret. "Locks after wrong guesses" means the secret locks after a set number of wrong passphrases, so a leaked link cannot be guessed open; ¹ PrivateBin checks the password in the browser, so its server cannot count wrong tries. "Not documented" means the tool's own documentation does not say. Verified from source code and official documentation in April 2026; all tools re-checked for lockout and read receipts in December 2026.
             </p>
           </section>
 
@@ -287,8 +293,9 @@ export default function OTSAlternativesPage() {
                 Secrets are encrypted with AES-256-GCM in the browser and the key stays in the URL fragment.
                 A wrong passphrase is rejected without using up a view. Beyond text it handles encrypted
                 files up to 250 MB, links that allow up to 10 views and last up to 30 days, QR codes, a
-                request flow, a CLI and a browser extension, in seven languages. It is open source (MIT)
-                and self-hostable with Docker.
+                request flow whose answer comes back to the requester's page, a CLI and a browser extension,
+                in seven languages. Its API can say whether a secret is still unread, without a time. It is
+                open source (MIT) and self-hostable with Docker.
               </p>
               <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--muted)' }}>
                 <strong style={{ color: 'var(--text)' }}>Best for:</strong> Developers and teams who want file sharing, a CLI or an extension alongside one-time text links.
@@ -421,9 +428,28 @@ export default function OTSAlternativesPage() {
               </p>
               <p style={{ margin: 0, lineHeight: 1.7 }}>
                 It is designed for people who are not security experts: a door code, a Wi-Fi password,
-                where you left the key. The <strong>request flow</strong> lets you ask someone for a secret:
-                they type it on a private page and only you can open it. Opening takes two deliberate
-                clicks, so link previews in chat apps cannot burn a secret, and five wrong passphrases lock
+                where you left the key. Three things set it apart:
+              </p>
+              <ul style={{ margin: 0, paddingLeft: '1.4rem', display: 'grid', gap: '0.5rem', lineHeight: 1.7 }}>
+                <li>
+                  <strong>Read receipts without an account.</strong> Your browser lists the links you made and
+                  shows when each one was opened, or that it expired unread. If someone types wrong
+                  passphrases, you see how many, so you know someone is trying to guess.
+                </li>
+                <li>
+                  <strong>Wrong guesses lock the secret.</strong> After five wrong passphrases the secret
+                  locks for good, so a leaked link cannot be guessed open. None of the other tools here
+                  documents a limit like this.
+                </li>
+                <li>
+                  <strong>Request answers sealed to you.</strong> When you ask someone for a secret, your
+                  browser makes a key pair. Their answer is encrypted to it and comes straight back to your
+                  page, so they have nothing to send back, and neither the server nor anyone who later sees
+                  the request link can read it.
+                </li>
+              </ul>
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                Opening a secret takes two deliberate clicks, so link previews in chat apps cannot burn
                 it. No account is required on either side.
               </p>
               <p style={{ margin: 0, lineHeight: 1.7 }}>
@@ -445,7 +471,9 @@ export default function OTSAlternativesPage() {
               Which one should you use?
             </h2>
             <ul style={{ margin: 0, paddingLeft: '1.4rem', display: 'grid', gap: '0.6rem', lineHeight: 1.7 }}>
-              <li><strong>You need to collect a secret from someone, not just send one →</strong> Cinderpass or 1time.io (browser-side), or Password Pusher (server-side)</li>
+              <li><strong>You need to collect a secret from someone, not just send one →</strong> Cinderpass or 1time.io (browser-side, the answer comes back to you), or Password Pusher (server-side)</li>
+              <li><strong>You want to know when your secret was read, without an account →</strong> Cinderpass</li>
+              <li><strong>You want a full audit trail of who viewed it and from where →</strong> Password Pusher</li>
               <li><strong>You need to send files, or want a CLI or browser extension →</strong> 1time.io</li>
               <li><strong>You need team accounts, audit logs or your own branding →</strong> Password Pusher (paid plans)</li>
               <li><strong>You are already on Bitwarden or 1Password →</strong> Bitwarden Send or 1Password item sharing (no extra tool needed)</li>

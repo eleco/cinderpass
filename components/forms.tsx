@@ -4,10 +4,12 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createSecretMaterial } from '@/lib/crypto';
 import { createPassphraseProof } from '@/lib/passphrase';
 import { retrieveAndDecryptSecret } from '@/lib/reveal';
+import { rememberRequest, rememberSent } from '@/lib/outbox';
+import { createRequestKeys, sealAnswer } from '@/lib/sealed';
 import { usePathToken } from './usePathToken';
 
 type SecretCreateResponse = { url: string; id: string; destroyToken: string };
-type RequestCreateResponse = { requestUrl: string };
+type RequestCreateResponse = { requestUrl: string; token: string };
 
 async function getResponseError(response: Response, fallback: string) {
   try {
@@ -144,6 +146,11 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
       }
       const data = (await response.json()) as SecretCreateResponse;
       const url = `${data.url}#k=${encodeURIComponent(encrypted.keyFragment)}`;
+      // For the read receipt: the id and delete token, never the message or the key.
+      rememberSent({
+        id: data.id, destroyToken: data.destroyToken, title: note.trim() || 'Untitled secret',
+        createdAt: Date.now(), expiresAt: Date.now() + Number(ttlHours) * 3600_000,
+      });
       setResultUrl(url);
       setSecretId(data.id);
       setDestroyToken(data.destroyToken);
@@ -229,7 +236,7 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
           ) : (
             <>
               <div className="notice-instruction">
-                Your link is ready. Send it to the person by text, email or chat. It works once: as soon as they open it, the message is deleted.
+                Your link is ready. Send it to the person by text, email or chat. It works once: as soon as they open it, the message is deleted. You'll see when it's opened under "Your links" on this device.
               </div>
               <div className="code">{resultUrl}</div>
               <div className="copy-row">
@@ -265,16 +272,22 @@ export function SecretRequestForm() {
     setRequestUrl('');
 
     try {
+      // The answer will be encrypted to this key pair; its private half never leaves this browser.
+      const keys = await createRequestKeys();
       const response = await fetch('/api/requests', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ label, note, ttlHours: Number(ttlHours) }),
+        body: JSON.stringify({ label, note, ttlHours: Number(ttlHours), ownerToken: keys.ownerToken }),
       });
       if (!response.ok) {
         throw new Error(await getResponseError(response, 'Failed to create request link'));
       }
       const data = (await response.json()) as RequestCreateResponse;
-      setRequestUrl(data.requestUrl);
+      rememberRequest({
+        token: data.token, ownerToken: keys.ownerToken, privateKey: keys.privateKey, label: label.trim(),
+        createdAt: Date.now(), expiresAt: Date.now() + Number(ttlHours) * 3600_000,
+      });
+      setRequestUrl(`${data.requestUrl}#pk=${encodeURIComponent(keys.publicKey)}`);
       setStatus('');
       setLabel('');
       setNote('');
@@ -311,6 +324,9 @@ export function SecretRequestForm() {
       {requestUrl ? (
         <div className="output stack">
           <div className="badge">Send this link to them</div>
+          <p className="small muted" style={{ margin: 0 }}>
+            Their answer comes back here, under "Your links", and only this browser can open it.
+          </p>
           <div className="code">{requestUrl}</div>
           <button type="button" className="secondary" onClick={() => copy(requestUrl)}>
             {copied ? '✓ Copied' : 'Copy link'}
@@ -482,13 +498,17 @@ export function RequestSubmitForm({
   note,
   expired,
   expiresAt,
+  sealedTo,
 }: {
   token: string;
   label: string;
   note: string | null;
   expired: boolean;
   expiresAt: string;
+  /** The requester's public key, from the link: the answer goes straight back to them. */
+  sealedTo?: string | null;
 }) {
+  const [sent, setSent] = useState(false);
   const [secret, setSecret] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [status, setStatus] = useState('');
@@ -509,6 +529,19 @@ export function RequestSubmitForm({
     setDoneUrl('');
 
     try {
+      if (sealedTo) {
+        const sealed = await sealAnswer(secret, sealedTo);
+        const response = await fetch(`/api/requests/${token}/submit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sealed: true, ...sealed }),
+        });
+        if (!response.ok) throw new Error(await getResponseError(response, 'Unable to send your answer'));
+        setSent(true);
+        setStatus('');
+        setSecret('');
+        return;
+      }
       const passphraseProof = passphrase ? await createPassphraseProof(passphrase) : null;
       const encrypted = await createSecretMaterial(secret, passphraseProof?.keyMask);
       const response = await fetch(`/api/requests/${token}/submit`, {
@@ -545,6 +578,17 @@ export function RequestSubmitForm({
     return <div className="notice error">This request is no longer open.</div>;
   }
 
+  if (sent) {
+    return (
+      <div className="output stack">
+        <div className="notice-instruction">
+          Sent. Your answer went straight back to the person who asked, and only they can open it.
+          There is nothing else to do.
+        </div>
+      </div>
+    );
+  }
+
   return (
     <form className="stack" onSubmit={onSubmit}>
       <div className="notice">
@@ -556,11 +600,13 @@ export function RequestSubmitForm({
         <label className="label" htmlFor="answer-message">Your answer</label>
         <textarea id="answer-message" ref={secretInput} value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Type what they asked for" required />
       </div>
-      <div>
-        <label className="label" htmlFor="answer-passphrase">Extra password (optional)</label>
-        <PassphraseInput id="answer-passphrase" value={passphrase} onChange={setPassphrase} placeholder="" />
-        <p className="field-hint">They'll need it to open your answer. Tell them in person or by phone.</p>
-      </div>
+      {sealedTo ? null : (
+        <div>
+          <label className="label" htmlFor="answer-passphrase">Extra password (optional)</label>
+          <PassphraseInput id="answer-passphrase" value={passphrase} onChange={setPassphrase} placeholder="" />
+          <p className="field-hint">They'll need it to open your answer. Tell them in person or by phone.</p>
+        </div>
+      )}
       <button>Send privately</button>
       {status ? <p className={`small ${isError ? 'error' : 'muted'}`}>{status}</p> : null}
       {doneUrl ? (

@@ -1,7 +1,7 @@
 import { securityHeaders } from '@/lib/security-headers';
 import {
-  createRequestHandler, createSecretHandler, destroySecretHandler, requestMetadataHandler,
-  revealSecretHandler, secretMetadataHandler, submitToRequestHandler, type Handler,
+  createRequestHandler, createSecretHandler, destroySecretHandler, openAnswerHandler, requestMetadataHandler,
+  revealSecretHandler, secretMetadataHandler, statusHandler, submitToRequestHandler, type Handler,
 } from './api';
 import type { Env } from './env';
 
@@ -21,6 +21,8 @@ const routes: { method: string; pattern: RegExp; handler: Handler }[] = [
   { method: 'POST', pattern: /^\/api\/requests$/, handler: createRequestHandler },
   { method: 'GET', pattern: new RegExp(`^/api/requests/${PARAM}$`), handler: requestMetadataHandler },
   { method: 'POST', pattern: new RegExp(`^/api/requests/${PARAM}/submit$`), handler: submitToRequestHandler },
+  { method: 'POST', pattern: new RegExp(`^/api/requests/${PARAM}/answer$`), handler: openAnswerHandler },
+  { method: 'POST', pattern: /^\/api\/status$/, handler: statusHandler },
 ];
 
 // /secret/<id> and /request/<token> all serve one static shell page that reads the

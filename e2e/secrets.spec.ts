@@ -125,7 +125,7 @@ test('the sender can delete a secret before it is opened', async ({ browser }) =
   await expect(recipient.page.getByRole('button', { name: 'Show the message' })).toBeDisabled();
 });
 
-test('someone answers a request link, and only the requester reads the answer', async ({ browser }) => {
+test('someone answers a request link, and the answer comes back to the requester only', async ({ browser }) => {
   const requester = await newPerson(browser);
   await requester.page.goto('/');
   await requester.page.getByLabel('What are you asking for?').fill('Gate code');
@@ -134,6 +134,8 @@ test('someone answers a request link, and only the requester reads the answer', 
   const requestCode = requester.page.locator('form', { has: requester.page.getByRole('button', { name: 'Create request link' }) }).locator('.code');
   await expect(requestCode).toContainText('/request/');
   const requestLink = (await requestCode.textContent())!.trim();
+  expect(requestLink).toMatch(/#pk=/);
+  await expect(requester.page.getByTestId('outbox-request')).toContainText('Waiting for their answer');
 
   const responder = await newPerson(browser);
   await responder.page.goto(requestLink);
@@ -142,19 +144,61 @@ test('someone answers a request link, and only the requester reads the answer', 
   await expect(responder.page.getByText('Thanks!', { exact: true })).toBeVisible();
   await responder.page.getByLabel('Your answer').fill('1234#');
   await responder.page.getByRole('button', { name: 'Send privately' }).click();
-  const answerCode = responder.page.locator('.output .code');
-  await expect(answerCode).toContainText('/secret/');
-  const answerLink = (await answerCode.textContent())!.trim();
+  await expect(responder.page.getByText(/went straight back to the person who asked/)).toBeVisible();
   expectNeverSent(responder.traffic, '1234#', 'the answer');
+  // The requester's public key is in the fragment, which the browser never sends.
+  expectNeverSent(responder.traffic, new URL(requestLink).hash.slice(4), 'the public key in the link');
 
-  await requester.page.goto(answerLink);
-  await reveal(requester.page);
-  await expect(requester.page.locator('.output .code')).toHaveText('1234#');
-  await expect(requester.page.locator('.output .badge')).toHaveText('Gate code');
+  // The answer turns up on the requester's own page.
+  await requester.page.reload();
+  const entry = requester.page.getByTestId('outbox-request');
+  await expect(entry).toContainText('Answer received');
+  await entry.getByRole('button', { name: 'Show answer' }).click();
+  await expect(entry.locator('.code')).toHaveText('1234#');
+  expectNeverSent(requester.traffic, '1234#', 'the answer');
 
-  // The request accepted one answer; once read, the request link is closed too.
-  await responder.page.goto(requestLink);
+  // Answered and opened: the request link is closed. (Same address, so reload.)
+  await responder.page.reload();
   await expect(responder.page.getByRole('heading', { name: 'Link closed' })).toBeVisible();
+});
+
+test('a request link cut short before the # is refused', async ({ browser }) => {
+  const requester = await newPerson(browser);
+  await requester.page.goto('/');
+  await requester.page.getByLabel('What are you asking for?').fill('Alarm code');
+  await requester.page.getByRole('button', { name: 'Create request link' }).click();
+  const requestCode = requester.page.locator('form', { has: requester.page.getByRole('button', { name: 'Create request link' }) }).locator('.code');
+  await expect(requestCode).toContainText('/request/');
+  const cut = (await requestCode.textContent())!.trim().replace(/#.*/, '');
+
+  const responder = await newPerson(browser);
+  await responder.page.goto(cut);
+  await expect(responder.page.getByRole('heading', { name: 'This link is incomplete' })).toBeVisible();
+  await requester.page.getByTestId('outbox-request').getByRole('button', { name: 'Remove from list' }).click();
+});
+
+test('the sender sees wrong passphrase tries, then when the secret was opened', async ({ browser }) => {
+  const sender = await newPerson(browser);
+  const link = await createSecret(sender.page, { message: 'safe combo 31-7-12', title: 'Safe', passphrase: 'blue whale' });
+  const entry = sender.page.getByTestId('outbox-secret').filter({ hasText: 'Safe' });
+  await expect(entry).toContainText('Not opened yet');
+
+  const recipient = await newPerson(browser);
+  await recipient.page.goto(link);
+  await recipient.page.getByLabel('Enter the password they gave you').fill('red whale');
+  await reveal(recipient.page);
+  await expect(recipient.page.getByText('Incorrect passphrase. 4 attempts remaining.')).toBeVisible();
+
+  await sender.page.reload();
+  await expect(entry).toContainText('1 wrong passphrase try');
+
+  await recipient.page.getByLabel('Enter the password they gave you').fill('blue whale');
+  await reveal(recipient.page);
+  await expect(recipient.page.locator('.output .code')).toHaveText('safe combo 31-7-12');
+
+  await sender.page.reload();
+  await expect(entry).toContainText('Opened');
+  expectNeverSent(sender.traffic, keyOf(link), 'the key in the link');
 });
 
 test('a link with a damaged key is refused without burning the secret', async ({ browser }) => {
@@ -191,7 +235,10 @@ test('a generated password is sent as a one-time link and arrives intact', async
   await sender.page.goto('/password-generator');
   const generated = sender.page.getByTestId('generated-password');
   await expect(generated).toHaveText(/^\S{20}$/);
+  const first = (await generated.textContent())!;
   await sender.page.getByLabel('Avoid look-alikes (l, 1, O, 0)').check();
+  // Changing an option makes a new password; wait for it before reading it.
+  await expect(generated).not.toHaveText(first);
   await expect(generated).not.toHaveText(/[Il1O0o|]/);
   const password = (await generated.textContent())!;
 

@@ -21,3 +21,5 @@ export const retrieve = { GET: withParam('id', api.secretMetadataHandler), POST:
 export const requests = { POST: (request: Request) => api.createRequestHandler(request, '', testEnv) };
 export const requestInfo = { GET: withParam('token', api.requestMetadataHandler) };
 export const submit = { POST: withParam('token', api.submitToRequestHandler) };
+export const answer = { POST: withParam('token', api.openAnswerHandler) };
+export const status = { POST: (request: Request) => api.statusHandler(request, '', testEnv) };

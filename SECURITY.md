@@ -45,6 +45,14 @@ malicious JavaScript, browser extensions, or a compromised device.
   burn. The server stores the verifier and destroy token only as SHA-256 hashes. Offline
   guessing requires both the link and a copy of the stored data, so strong passphrases are
   still recommended.
+- Sealed request answers: the requester's browser generates a P-256 key pair; the public key
+  travels in the request link's fragment and the private key stays in the requester's
+  localStorage. The responder encrypts with an ephemeral ECDH key, HKDF-SHA256 (salt: the
+  ephemeral public key) and AES-256-GCM. Fetching the answer requires an owner token whose
+  SHA-256 hash the server stores; the answer is deleted when fetched. A server that swapped
+  the public key would need to alter the link's fragment, which it never receives.
+- Read receipts store, per secret, the destroy-token hash, expiry and the time it was opened
+  or deleted, for 7 days after expiry. Status is returned only to the destroy-token holder.
 - Retrieval and destruction delete the stored secret, and its linked request, from Redis.
   Expiry is enforced immediately and Redis deletes expired keys itself. A marker recording why
   a link closed (no payload, no metadata) remains for 24 hours to show the right message.

@@ -4,6 +4,7 @@ import { HowItWorks } from '@/components/HowItWorks';
 import { getConfiguredBaseUrl } from '@/lib/utils';
 import { REPO_URL } from '@/lib/source';
 import { SiteFooter } from '@/components/SiteFooter';
+import { Outbox } from '@/components/Outbox';
 import { pageMetadata } from '@/lib/metadata';
 
 const DESCRIPTION =
@@ -95,6 +96,8 @@ export default function HomePage() {
           </div>
         </section>
 
+        <Outbox />
+
         <section className="grid grid-top">
           <div className="hero-panel">
             <div className="hero-panel-top">
@@ -115,8 +118,8 @@ export default function HomePage() {
               <h3>Need someone to send you something?</h3>
             </div>
             <p className="muted">
-              Make a link and send it to them. They type the answer on a private page, and only
-              you get to read it.
+              Make a link and send it to them. They type the answer on a private page, and it
+              comes straight back here. Only this browser can open it.
             </p>
             <SecretRequestForm />
           </div>

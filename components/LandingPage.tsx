@@ -3,6 +3,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { getConfiguredBaseUrl } from '@/lib/utils';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SecretCreateForm } from '@/components/forms';
+import { Outbox } from '@/components/Outbox';
 
 // Cross-links at the foot of every landing page, so readers (and search engines) find the others.
 const RELATED = [
@@ -85,6 +86,7 @@ export function LandingPage({
           </section>
         ) : null}
         {children}
+        {form || children ? <Outbox /> : null}
 
         {/* Features */}
         <section className="landing-features">

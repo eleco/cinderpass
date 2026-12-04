@@ -25,7 +25,7 @@ const sections = [
       },
       {
         q: 'What is the difference between sending a secret and asking for one?',
-        a: 'Send a secret is for when you already have the secret and want to send it. You encrypt it, generate a link, and send that link to the recipient. Ask for a secret is for when you need someone to send you a secret — you generate a request page, share that URL, and the other person submits the secret through it. You then receive a reveal link to open.',
+        a: 'Send a secret is for when you already have the secret and want to send it. You encrypt it, generate a link, and send that link to the recipient. Ask for a secret is for when you need someone to send you a secret — you generate a request page, share that URL, and the other person submits the secret through it. Their answer is encrypted in their browser to a key only your browser holds, and comes straight back to your page, under "Your links". Nothing has to be sent back.',
       },
       {
         q: 'What does the passphrase do and when should I use it?',
@@ -108,11 +108,11 @@ const sections = [
     items: [
       {
         q: 'What data does Cinderpass store?',
-        a: 'For each secret: the ciphertext, IV, the title (if provided), the expiry timestamp, a hash of the destroy token, a failed-passphrase-attempt counter, and — when a passphrase is used — the salt and a hash of the derived verifier. The server never stores plaintext, the decryption key, or the passphrase itself.',
+        a: 'For each secret: the ciphertext, IV, the title (if provided), the expiry timestamp, a hash of the destroy token, a failed-passphrase-attempt counter, and — when a passphrase is used — the salt and a hash of the derived verifier. For read receipts, a separate record keeps the destroy-token hash, the expiry and the time the link was opened or deleted, for 7 days after it expires. The server never stores plaintext, the decryption key, or the passphrase itself.',
       },
       {
         q: 'How long is data retained?',
-        a: 'Retrieval and destruction delete the stored secret — ciphertext, IV, label, note, passphrase data, and destroy token — and its linked request. Only a marker saying why the link closed remains, for 24 hours. Expiry blocks retrieval immediately, and expired secrets are deleted automatically at their expiry time. Provider backups have separate retention policies. Recipient copies cannot be erased by Cinderpass.',
+        a: 'Retrieval and destruction delete the stored secret — ciphertext, IV, label, note, passphrase data, and destroy token — and its linked request. Only a marker saying why the link closed remains, for 24 hours, plus the read receipt (no content) for 7 days after expiry. An answer to a request waits up to 7 days for the requester to open it. Expiry blocks retrieval immediately, and expired secrets are deleted automatically at their expiry time. Provider backups have separate retention policies. Recipient copies cannot be erased by Cinderpass.',
       },
       {
         q: 'Is any personal information collected?',

@@ -10,6 +10,9 @@ export const storeMock = {
   createRequest: vi.fn(),
   getRequest: vi.fn(),
   submitToRequest: vi.fn(),
+  submitSealedAnswer: vi.fn(),
+  requestForOwner: vi.fn(),
+  secretStatus: vi.fn(),
 };
 
 export const ratelimitMock = {

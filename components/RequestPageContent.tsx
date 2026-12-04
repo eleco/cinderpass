@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { RequestSubmitForm } from './forms';
 import { usePathToken } from './usePathToken';
 
-type RequestInfo = { state: 'open' | 'used'; label: string; note: string | null; expiresAt: string };
+type RequestInfo = { state: 'open' | 'used'; label: string; note: string | null; expiresAt: string; sealed?: boolean };
 
 type View =
   | { kind: 'loading' }
@@ -49,6 +49,18 @@ export function RequestPageContent() {
       </>
     );
   }
+  // Sealed requests carry the requester's public key in the fragment, which the server never sees.
+  const sealedTo = view.info.sealed
+    ? new URLSearchParams(window.location.hash.slice(1)).get('pk')
+    : null;
+  if (view.info.sealed && !sealedTo) {
+    return (
+      <>
+        <h1>This link is incomplete</h1>
+        <p className="muted">Part of the link is missing. Copy the whole link you were sent, including everything after the # sign.</p>
+      </>
+    );
+  }
   return (
     <>
       <h1>Someone asked you for a secret</h1>
@@ -59,6 +71,7 @@ export function RequestPageContent() {
         note={view.info.note}
         expired={view.info.state === 'used'}
         expiresAt={view.info.expiresAt}
+        sealedTo={sealedTo}
       />
     </>
   );

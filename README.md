@@ -20,7 +20,12 @@ reach the server. The server never sees the plaintext or the decryption key.
 ## Features
 
 - One-time secret links with configurable TTL (1h / 24h / 7d)
-- Request flow — ask someone to submit a secret through a dedicated page
+- Request flow — ask someone for a secret; their answer is encrypted in their browser to a P-256
+  key pair whose private half stays in yours (ECDH + HKDF + AES-256-GCM) and comes straight back
+  to your page
+- Read receipts — the browser that made a link can see when it was opened, how many wrong
+  passphrases were tried, or that it expired (no account; only ids and owner tokens are kept,
+  in localStorage)
 - Optional passphrase protection with server-side brute-force lockout
 - Manual destroy — burn a secret you created before anyone opens it
 - Per-client rate limiting on every API endpoint
@@ -55,8 +60,11 @@ link's TTL, so Redis deletes expired payloads itself. Retrieval and manual destr
 key in the same atomic script that verifies the request, and the linked request (label and note)
 is deleted right after. What remains is a small marker saying why the link closed (`opened`,
 `destroyed` or `expired`), used to show the right message; it holds no payload and expires
-24 hours after the link closes. Destroy tokens and passphrase verifiers are stored only as
-SHA-256 hashes. Retrieval burns before the network response and browser decryption: a lost
+24 hours after the link closes. A receipt (`secret:<id>:receipt`: destroy-token hash, expiry,
+and the time it was opened or deleted, no payload) is kept for 7 days after expiry so the sender
+can see what happened. Answers to sealed requests are stored on the request key (ciphertext, IV,
+the responder's ephemeral public key) for up to 7 days, until the requester opens them. Destroy
+tokens, owner tokens and passphrase verifiers are stored only as SHA-256 hashes. Retrieval burns before the network response and browser decryption: a lost
 response or damaged legacy key can make the secret unrecoverable.
 
 Deletion here means removal from the live store: provider backups or snapshots, provider logs,
@@ -228,9 +236,11 @@ rate-limiting rule on `/api/` in the Cloudflare dashboard, which blocks before t
 | `POST` | `/api/secrets/:id/destroy` | Destroy a secret using its destroy token |
 | `GET` | `/api/retrieve/:id` | Fetch metadata (passphrase required, salt, title) without burning |
 | `POST` | `/api/retrieve/:id` | Burn and retrieve ciphertext |
-| `POST` | `/api/requests` | Create a secret request page |
-| `GET` | `/api/requests/:token` | Request label, note, expiry and state (used by the request page) |
-| `POST` | `/api/requests/:token/submit` | Submit a secret in response to a request |
+| `POST` | `/api/requests` | Create a request page; with `ownerToken` the answer comes back sealed |
+| `GET` | `/api/requests/:token` | Request label, note, expiry, state and whether it is sealed |
+| `POST` | `/api/requests/:token/submit` | Answer a request: `{ sealed: true, ciphertext, iv, epk }`, or a secret (older links) |
+| `POST` | `/api/requests/:token/answer` | Requester fetches the sealed answer with `ownerToken`; deletes it |
+| `POST` | `/api/status` | Read receipts: `{ secrets: [{ id, destroyToken }], requests: [{ token, ownerToken }] }`, up to 25 each |
 | `GET` | `/api/version` | Returns deployed commit SHA and build time |
 
 Ids and tokens must be base64url (otherwise 404). Errors are JSON `{ "error": "…" }`; rate-limited
