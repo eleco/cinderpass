@@ -2,6 +2,8 @@
 
 **Send a secret that disappears after it is read.**
 
+**Try it: [www.cinderpass.com](https://www.cinderpass.com)** · free, no account
+
 Cinderpass is for handing over a door code, a Wi-Fi password, an API key or a recovery code without
 leaving it in a chat thread, an inbox or a ticket. Secrets are encrypted in the browser before they
 reach the server. The server never sees the plaintext or the decryption key.
