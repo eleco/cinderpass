@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
 import { getConfiguredBaseUrl } from '@/lib/utils';
 import { pageMetadata } from '@/lib/metadata';
+import { ASSET_RELOAD_SCRIPT } from '@/lib/asset-reload';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 
 const jakarta = Plus_Jakarta_Sans({
@@ -35,6 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Before the page's own scripts, so it sees them fail during a deploy. */}
+        <script dangerouslySetInnerHTML={{ __html: ASSET_RELOAD_SCRIPT }} />
       </head>
       <body className={`${jakarta.variable} ${spaceGrotesk.variable}`}>
         {children}

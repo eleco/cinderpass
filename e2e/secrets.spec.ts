@@ -456,3 +456,26 @@ test('a secret link can be shared via the native share sheet or scanned from its
   await reveal(recipient.page);
   await expect(recipient.page.locator('.output .code')).toHaveText('qr-and-share-secret');
 });
+
+// Right after a deploy, a Cloudflare location still on the old version answers the new
+// version's scripts with the 404 page. The page reloads itself once and comes back working.
+test('a script answered with the 404 page during a deploy makes the page reload once and work', async ({ page }) => {
+  let broken = '';
+  await page.route('**/_next/static/chunks/*.js', (route) => {
+    if (broken) return route.continue();
+    broken = route.request().url();
+    return route.fulfill({ status: 404, contentType: 'text/html', body: '<!DOCTYPE html><title>Not found</title>' });
+  });
+  // Counted as page requests: the reload cuts the first page off before its load event.
+  let loads = 0;
+  page.on('request', (request) => { if (request.resourceType() === 'document') loads++; });
+
+  await page.goto('/');
+  // The theme switch only responds once React is running, so this proves the scripts loaded.
+  const before = await page.evaluate(() => document.documentElement.dataset.theme);
+  await page.getByRole('button', { name: /Switch to (dark|light) mode/ }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before);
+
+  expect(broken, 'a script was broken').not.toBe('');
+  expect(loads, 'page loads').toBe(2);
+});
