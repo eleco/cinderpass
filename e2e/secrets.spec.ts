@@ -385,7 +385,7 @@ test('the theme switch flips the colours and survives a reload without a flash',
 const PHONE_PATHS = [
   '/', '/faq', '/architecture', '/secret-sharing-tools', '/password-generator', '/share-door-code',
   '/share-wifi-password', '/send-password-to-employee', '/secure-password-sharing', '/one-time-link',
-  '/send-secret-message', '/secret/preview-check', '/request/preview-check',
+  '/send-secret-message', '/blog', '/blog/share-a-password-with-a-qr-code', '/secret/preview-check', '/request/preview-check',
 ];
 
 // Wide content (the comparison table) may scroll inside its own box; the page itself must not.

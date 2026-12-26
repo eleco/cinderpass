@@ -65,6 +65,7 @@ export function SiteHeader({ width }: { width: ColumnWidth }) {
           <a href="/secret-sharing-tools">Compare tools</a>
           <a href="/password-generator">Password generator</a>
           <a href="/faq">FAQ</a>
+          <a href="/blog">Blog</a>
           <a href={REPO_URL} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
         </nav>
       ) : null}

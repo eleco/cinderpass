@@ -9,6 +9,7 @@ export function SiteFooter() {
       <a href="/faq">FAQ</a>
       <a href="/secret-sharing-tools">Compare tools</a>
       <a href="/password-generator">Password generator</a>
+      <a href="/blog">Blog</a>
       <a href={REPO_URL} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       {COMMIT_URL ? (
         <a href={COMMIT_URL} target="_blank" rel="noopener noreferrer" title={COMMIT_SHA!}>

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getConfiguredBaseUrl } from '@/lib/utils';
+import { POSTS } from '@/lib/blog';
 
 export const dynamic = 'force-static';
 
@@ -18,5 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/share-door-code`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/share-wifi-password`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/send-password-to-employee`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${base}/blog`, changeFrequency: 'weekly', priority: 0.6 },
+    ...POSTS.map((post) => ({ url: `${base}/blog/${post.slug}`, lastModified: post.date, changeFrequency: 'yearly' as const, priority: 0.7 })),
   ];
 }
