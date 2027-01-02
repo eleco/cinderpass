@@ -66,3 +66,18 @@ describe('the page heading', () => {
     window.removeEventListener(SECRET_OPENED_EVENT, heard);
   });
 });
+
+describe('a Wi-Fi message', () => {
+  it('offers a QR code that joins the network', async () => {
+    await openSecret('Wi-Fi: HomeNet-5G\nPassword: correct horse');
+    const button = await screen.findByRole('button', { name: /Join this Wi-Fi with a QR code/ });
+    fireEvent.click(button);
+    expect(screen.getByRole('img', { name: 'QR code to join HomeNet-5G' })).toBeTruthy();
+  });
+
+  it('offers nothing of the kind for other messages', async () => {
+    await openSecret('User: me\nPassword: p');
+    await screen.findByRole('button', { name: 'Copy User' });
+    expect(screen.queryByRole('button', { name: /Join this Wi-Fi/ })).toBeNull();
+  });
+});

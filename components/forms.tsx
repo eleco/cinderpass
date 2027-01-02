@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_SECRET_BYTES } from '@/lib/api';
 import { createSecretMaterial } from '@/lib/crypto';
 import { createPassphraseProof } from '@/lib/passphrase';
@@ -9,7 +9,9 @@ import { OUTBOX_EVENT, rememberRequest, rememberSent } from '@/lib/outbox';
 import { createRequestKeys, sealAnswer } from '@/lib/sealed';
 import { readHashParam, useHashParam } from './useHashParam';
 import { ShareActions } from './ShareActions';
+import { qrSvgData } from '@/lib/qr';
 import { secretFields } from '@/lib/secret-fields';
+import { wifiJoinText } from '@/lib/wifi';
 import { SECRET_OPENED_EVENT } from './SecretHero';
 import { useCopy } from './useCopy';
 import { usePathToken } from './usePathToken';
@@ -431,6 +433,29 @@ function FieldRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+// A "join network" QR code for a message holding a Wi-Fi name and password. Folded by
+// default: it is for showing to another phone, such as a guest's.
+function WifiJoin({ text, network }: { text: string; network: string }) {
+  const [open, setOpen] = useState(false);
+  const qr = useMemo(() => (open ? qrSvgData(text) : null), [open, text]);
+  return (
+    <div className="stack">
+      <button type="button" className="secondary btn-block" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        📶 Join this Wi-Fi with a QR code
+      </button>
+      {qr ? (
+        <div className="qr-panel">
+          <svg className="qr-svg" viewBox={`0 0 ${qr.viewBoxSize} ${qr.viewBoxSize}`} role="img" aria-label={`QR code to join ${network}`}>
+            <rect width={qr.viewBoxSize} height={qr.viewBoxSize} fill="#ffffff" />
+            <path d={qr.path} fill="#1b2233" shapeRendering="crispEdges" />
+          </svg>
+          <p className="field-hint flush">Point a phone camera at it to join {network}, with nothing to type. Made on this device.</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function SecretReader({ id }: { id: string }) {
   const [passphrase, setPassphrase] = useState('');
   const [status, setStatus] = useState('');
@@ -536,6 +561,7 @@ export function SecretReader({ id }: { id: string }) {
 
   const revealed = Boolean(secret);
   const fields = secret ? secretFields(secret) : [];
+  const wifi = wifiJoinText(fields);
 
   // Not found, already opened or deleted: nothing on this page can work any more.
   const deadEnd = !metaLoaded && isError && !metaRetryable && Boolean(status) && !revealed;
@@ -599,6 +625,7 @@ export function SecretReader({ id }: { id: string }) {
           ) : (
             <div className="code">{secret}</div>
           )}
+          {wifi ? <WifiJoin text={wifi} network={fields.find((f) => /wi-?fi|network|ssid/i.test(f.label))?.value ?? ''} /> : null}
           <button type="button" className="secondary btn-block" onClick={() => copy(secret)}>
             {copied ? '✓ Copied' : 'Copy message'}
           </button>
