@@ -4,6 +4,12 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { qrSvgData } from '@/lib/qr';
 import { useCopy } from './useCopy';
 
+// Opens the sender's own mail app with the link filled in; nothing goes through our server.
+function mailtoHref(title: string, url: string) {
+  const body = `Here's a one-time link. It opens once, then it's deleted:\n\n${url}`;
+  return `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+}
+
 export function ShareActions({
   url,
   shareTitle,
@@ -64,6 +70,9 @@ export function ShareActions({
           <button type="button" className="secondary" onClick={share}>
             Share link
           </button>
+        ) : null}
+        {emphasis ? (
+          <a className="button-secondary" href={mailtoHref(shareTitle, url)}>Email link</a>
         ) : null}
         <button
           type="button"

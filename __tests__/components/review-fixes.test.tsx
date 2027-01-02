@@ -152,6 +152,19 @@ describe('creating a secret', () => {
     vi.restoreAllMocks();
   });
 
+  it('offers to email the new link from the sender\'s own mail app', async () => {
+    mockCreate();
+    render(<SecretCreateForm />);
+    fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: 'hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
+    const email = await screen.findByRole('link', { name: 'Email link' });
+    const href = email.getAttribute('href')!;
+    expect(href.startsWith('mailto:?subject=')).toBe(true);
+    const body = new URLSearchParams(href.slice('mailto:?'.length)).get('body')!;
+    expect(body).toContain('http://x/secret/');
+    expect(body).toMatch(/opens once/);
+  });
+
   it('refuses a template sent unchanged', () => {
     const fetcher = mockCreate();
     render(<SecretCreateForm initial={{ text: 'The door code is ', title: 'Door code', template: true }} />);
