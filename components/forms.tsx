@@ -80,6 +80,14 @@ function PassphraseInput({
 // `initial` pre-fills the form: a use-case page can start from a template, and the password
 // generator hands over the password it made. Nothing is sent until the person submits.
 // `initial.template`: the text is a template to fill in, so sending it unchanged is refused.
+// One tap lays out a common message. "Label: value" lines become separate copy rows for
+// the recipient, so these teach that layout without explaining it.
+const STARTERS: [string, string][] = [
+  ['Wi-Fi', 'Wi-Fi: \nPassword: '],
+  ['Login', 'Site: \nUser: \nPassword: '],
+  ['Door code', 'Door code: '],
+];
+
 export function SecretCreateForm({ initial }: { initial?: { text: string; title?: string; template?: boolean } } = {}) {
   const [secret, setSecret] = useState(initial?.text ?? '');
   const [passphrase, setPassphrase] = useState('');
@@ -91,6 +99,7 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
   const [destroyToken, setDestroyToken] = useState('');
   const [sharedTitle, setSharedTitle] = useState('');
   const [expiresAt, setExpiresAt] = useState(0);
+  const [starter, setStarter] = useState('');
   const [destroyed, setDestroyed] = useState(false);
   const [destroyStatus, setDestroyStatus] = useState('');
   const [status, setStatus] = useState('');
@@ -110,7 +119,7 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
       secretInput.current?.focus();
       return;
     }
-    if (initial?.template && secret.trim() === initial.text.trim()) {
+    if ((initial?.template && secret.trim() === initial.text.trim()) || (starter && secret.trim() === starter.trim())) {
       setIsError(true);
       setStatus('Fill in the template first: add the code or password after the text.');
       secretInput.current?.focus();
@@ -162,6 +171,7 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
       setDestroyStatus('');
       setStatus('');
       setSecret('');
+      setStarter('');
       setPassphrase('');
       setNote('');
       setTtlHours('24');
@@ -189,6 +199,16 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
     } catch (error) {
       setDestroyStatus(getErrorMessage(error, 'Could not delete the message'));
     }
+  }
+
+  function applyStarter(text: string) {
+    setStarter(text);
+    setSecret(text);
+    const caret = text.indexOf(': ') + 2;
+    requestAnimationFrame(() => {
+      secretInput.current?.focus();
+      secretInput.current?.setSelectionRange(caret, caret);
+    });
   }
 
   function sendAnother() {
@@ -239,6 +259,14 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
   return (
     <form className="send-form" onSubmit={onSubmit}>
       <label className="sr-only" htmlFor="secret-message">Your secret</label>
+      {secret ? null : (
+        <div className="starters" role="group" aria-label="Start with">
+          <span aria-hidden="true">Start with</span>
+          {STARTERS.map(([name, text]) => (
+            <button key={name} type="button" className="starter" onClick={() => applyStarter(text)}>{name}</button>
+          ))}
+        </div>
+      )}
       <textarea
         id="secret-message"
         ref={secretInput}

@@ -165,6 +165,26 @@ describe('creating a secret', () => {
     expect(body).toMatch(/opens once/);
   });
 
+  it('offers starters that lay out a Wi-Fi or login message, and refuses one sent unfilled', () => {
+    const fetcher = mockCreate();
+    render(<SecretCreateForm />);
+    const box = screen.getByLabelText('Your secret') as HTMLTextAreaElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Wi-Fi' }));
+    expect(box.value).toBe('Wi-Fi: \nPassword: ');
+    fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
+    expect(screen.getByText(/Fill in the template first/)).toBeTruthy();
+    expect(fetcher).not.toHaveBeenCalled();
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+    expect(box.value).toBe('Site: \nUser: \nPassword: ');
+  });
+
+  it('hides the starters once something is written', () => {
+    render(<SecretCreateForm />);
+    fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: 'x' } });
+    expect(screen.queryByRole('button', { name: 'Wi-Fi' })).toBeNull();
+  });
+
   it('refuses a template sent unchanged', () => {
     const fetcher = mockCreate();
     render(<SecretCreateForm initial={{ text: 'The door code is ', title: 'Door code', template: true }} />);

@@ -624,6 +624,11 @@ button.faq-question:hover:not(:disabled) { transform: none; color: var(--accent-
 
 .send-form { display: flex; flex-direction: column; gap: 14px; }
 .send-form textarea { min-height: 150px; }
+.starters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: -4px; color: var(--muted); font-size: 0.88rem; }
+button.starter {
+  min-height: 40px; padding: 0.3rem 0.9rem; border-radius: 999px; font-size: 0.88rem; font-weight: 600;
+  background: var(--surface); color: var(--text); border: 1px solid var(--input-border);
+}
 
 .send-actions {
   display: flex;
