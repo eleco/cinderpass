@@ -3,8 +3,9 @@
 
 export type SecretField = { label: string; value: string };
 
-// A label is short, a few words at most, and not the start of a web address.
-const FIELD = /^\s*([^:\n]{1,30}?)\s*:[ \t]?(.*\S.*)$/;
+// A label is a short word or phrase (letters first: "Wi-Fi", "Network name"), then a colon
+// and a space. Without the space, "ab:cd" is more likely a password holding a colon.
+const FIELD = /^\s*([A-Za-z][A-Za-z0-9 ()'/-]{0,29}?)\s*:[ \t]+(.*\S.*)$/;
 
 export function secretFields(text: string): SecretField[] {
   const fields: SecretField[] = [];

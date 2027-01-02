@@ -16,6 +16,16 @@ describe('secretFields', () => {
     ]);
   });
 
+  it('leaves a password with a colon in it whole', () => {
+    expect(secretFields('Xy7:pass!Q')).toEqual([]);
+    expect(secretFields('k9#a:b]Zq{;')).toEqual([]);
+    expect(secretFields('Password: ab:cd')).toEqual([{ label: 'Password', value: 'ab:cd' }]);
+  });
+
+  it('only treats word-like labels as labels', () => {
+    expect(secretFields('@#!: value')).toEqual([]);
+  });
+
   it('finds nothing in a plain message', () => {
     expect(secretFields('the code is 4821')).toEqual([]);
   });

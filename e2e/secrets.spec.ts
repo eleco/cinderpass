@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import jsQR from 'jsqr';
+import { secretFields } from '../lib/secret-fields';
 
 // Each person gets their own browser context: separate cookies, storage and history, like a
 // different device. The sender's network traffic is recorded to check the core promises:
@@ -47,7 +48,8 @@ async function submitCreate(page: Page, form: Locator) {
   for (let attempt = 0; ; attempt++) {
     await form.getByRole('button', { name: 'Create secret link' }).click();
     const outcome = await Promise.race([
-      form.locator('.output .code').waitFor({ timeout: 30_000 }).then(() => 'created', () => 'timeout'),
+      // Once made, the link replaces the form ("Your link is ready").
+      page.locator('.link-ready .code').waitFor({ timeout: 30_000 }).then(() => 'created', () => 'timeout'),
       form.getByText('Too many requests. Please slow down.').waitFor({ timeout: 30_000 }).then(() => 'limited', () => 'timeout'),
     ]);
     if (outcome === 'created') return;
@@ -85,6 +87,22 @@ async function reveal(page: Page) {
   await page.getByRole('button', { name: /Tap again to open/ }).click();
 }
 
+// "Label: value" lines arrive as separate rows, each with its own Copy button; anything else
+// as one block.
+async function expectRevealed(page: Page, message: string) {
+  const fields = secretFields(message);
+  if (!fields.length) {
+    await expect(page.locator('.output .code')).toHaveText(message);
+    return;
+  }
+  await expect(page.locator('.field-row')).toHaveCount(fields.length);
+  for (const [index, field] of fields.entries()) {
+    const row = page.locator('.field-row').nth(index);
+    await expect(row.locator('.field-label')).toHaveText(field.label);
+    await expect(row.locator('.field-value')).toHaveText(field.value);
+  }
+}
+
 const keyOf = (link: string) => decodeURIComponent(new URL(link).hash.replace(/^#k=/, ''));
 
 function expectNeverSent(traffic: string[], value: string, what: string) {
@@ -107,7 +125,7 @@ test('a secret is created, read once by someone else, then gone', async ({ brows
   await recipient.page.goto(link);
   await expect(recipient.page.getByText('Wi-Fi', { exact: true })).toBeVisible(); // title shown before opening
   await reveal(recipient.page);
-  await expect(recipient.page.locator('.output .code')).toHaveText(message);
+  await expectRevealed(recipient.page, message);
   await expect(recipient.page.getByText(/this link won.t work again/)).toBeVisible();
   // Every recipient is invited to send their own.
   await expect(recipient.page.getByRole('link', { name: 'create your own one-time link' })).toHaveAttribute('href', '/');
@@ -333,7 +351,7 @@ for (const path of ['/share-door-code', '/share-wifi-password', '/send-password-
     const recipient = await newPerson(browser);
     await recipient.page.goto((await code.textContent())!.trim());
     await reveal(recipient.page);
-    await expect(recipient.page.locator('.output .code')).toHaveText(message);
+    await expectRevealed(recipient.page, message);
   });
 }
 
