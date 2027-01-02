@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SecretReader } from '@/components/forms';
+import { SECRET_OPENED_EVENT, SecretHero } from '@/components/SecretHero';
 import { createSecretMaterial } from '@/lib/crypto';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -50,3 +51,18 @@ async function openSecretPage() {
   vi.stubGlobal('fetch', vi.fn(async () => ({ status: 200, ok: true, json: async () => ({ passphraseRequired: false, note: null }) })));
   render(<SecretReader id="abc" />);
 }
+
+describe('the page heading', () => {
+  it('changes once the message is open, and the link-is-dead note moves into it', async () => {
+    const heard = vi.fn();
+    window.addEventListener(SECRET_OPENED_EVENT, heard);
+    render(<SecretHero />);
+    expect(screen.getByRole('heading', { name: 'Someone sent you a secret' })).toBeTruthy();
+    await openSecret('4821');
+    expect(await screen.findByRole('heading', { name: 'Here’s your secret' })).toBeTruthy();
+    expect(screen.getByText(/this link won.t work again/)).toBeTruthy();
+    expect(screen.queryByText(/Here it is\. The message has now been deleted/)).toBeNull();
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.removeEventListener(SECRET_OPENED_EVENT, heard);
+  });
+});

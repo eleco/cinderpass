@@ -108,7 +108,7 @@ test('a secret is created, read once by someone else, then gone', async ({ brows
   await expect(recipient.page.getByText('Wi-Fi', { exact: true })).toBeVisible(); // title shown before opening
   await reveal(recipient.page);
   await expect(recipient.page.locator('.output .code')).toHaveText(message);
-  await expect(recipient.page.getByText(/this link won't work again/)).toBeVisible();
+  await expect(recipient.page.getByText(/this link won.t work again/)).toBeVisible();
   // Every recipient is invited to send their own.
   await expect(recipient.page.getByRole('link', { name: 'create your own one-time link' })).toHaveAttribute('href', '/');
   expect(recipient.traffic.some((entry) => entry.includes(new URL(link).pathname.replace('/secret/', '/api/retrieve/')))).toBe(true);

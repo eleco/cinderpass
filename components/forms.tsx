@@ -10,6 +10,7 @@ import { createRequestKeys, sealAnswer } from '@/lib/sealed';
 import { readHashParam, useHashParam } from './useHashParam';
 import { ShareActions } from './ShareActions';
 import { secretFields } from '@/lib/secret-fields';
+import { SECRET_OPENED_EVENT } from './SecretHero';
 import { useCopy } from './useCopy';
 import { usePathToken } from './usePathToken';
 import { MoreOptions } from './MoreOptions';
@@ -514,7 +515,8 @@ export function SecretReader({ id }: { id: string }) {
       setLabel(result.note);
       setSecret(result.plaintext);
       setIsError(false);
-      setStatus('Here it is. The message has now been deleted, so this link won\'t work again.');
+      setStatus('');
+      window.dispatchEvent(new Event(SECRET_OPENED_EVENT)); // the page heading now says it's deleted
     } catch (error) {
       setIsError(true);
       setStatus(getErrorMessage(error, 'Unable to decrypt secret. The passphrase or reveal link is incorrect.'));

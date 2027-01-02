@@ -1,6 +1,7 @@
 import { pageMetadata } from '@/lib/metadata';
 import { SecretReaderFromPath } from '@/components/forms';
 import { PageShell } from '@/components/PageShell';
+import { SecretHero } from '@/components/SecretHero';
 
 export const metadata = pageMetadata({
   title: 'Someone sent you a secret',
@@ -11,10 +12,7 @@ export const metadata = pageMetadata({
 export default function SecretPage() {
   return (
     <PageShell>
-      <section className="hero hero-tight">
-        <h1>Someone sent you a secret</h1>
-        <p className="lede">It opens once, then it&rsquo;s deleted. Keep this page open until you&rsquo;ve noted it.</p>
-      </section>
+      <SecretHero />
       <div className="surface-card">
         <SecretReaderFromPath />
       </div>
