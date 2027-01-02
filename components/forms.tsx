@@ -185,6 +185,46 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
     }
   }
 
+  function sendAnother() {
+    setResultUrl('');
+    setDestroyed(false);
+    setDestroyStatus('');
+    requestAnimationFrame(() => secretInput.current?.focus());
+  }
+
+  // Once the link exists, the page is about that link: the empty form steps aside until
+  // "Send another" brings it back.
+  if (resultUrl) {
+    return (
+      <form className="send-form" onSubmit={(event) => event.preventDefault()}>
+        <div className="output stack link-ready" role="status">
+          {destroyed ? (
+            <div className="notice-instruction notice-instruction-urgent">Message deleted. The link no longer works.</div>
+          ) : (
+            <>
+              <h2 className="link-ready-title"><span aria-hidden="true">✓</span> Your link is ready</h2>
+              <p className="link-ready-text">
+                Send it by text, email or chat. It opens once, then the message is deleted.
+                You'll see when it's opened under &quot;Your links&quot;.
+              </p>
+              <div className="code">{resultUrl}</div>
+              <ShareActions
+                url={resultUrl}
+                shareTitle={sharedTitle}
+                qrHint="Scan with a phone camera. Opening the page won't use up the link until you tap to show it."
+                onDestroy={destroySecret}
+                destroyLabel="Delete message"
+                emphasis
+              />
+              {destroyStatus ? <p className="small error">{destroyStatus}</p> : null}
+            </>
+          )}
+          <button type="button" className="text-button" onClick={sendAnother}>+ Send another secret</button>
+        </div>
+      </form>
+    );
+  }
+
   return (
     <form className="send-form" onSubmit={onSubmit}>
       <label className="sr-only" htmlFor="secret-message">Your secret</label>
@@ -221,28 +261,6 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
         <button className="send-submit">Create secret link</button>
       </div>
       {status ? <p className={`small ${isError ? 'error' : 'muted'}`}>{status}</p> : null}
-      {resultUrl ? (
-        <div className="output stack">
-          {destroyed ? (
-            <div className="notice-instruction notice-instruction-urgent">Message deleted. The link no longer works.</div>
-          ) : (
-            <>
-              <div className="notice-instruction">
-                Your link is ready. Send it to the person by text, email or chat. It works once: as soon as they open it, the message is deleted. You'll see when it's opened under "Your links" on this device.
-              </div>
-              <div className="code">{resultUrl}</div>
-              <ShareActions
-                url={resultUrl}
-                shareTitle={sharedTitle}
-                qrHint="Scan with a phone camera. Opening the page won't use up the link until you tap to show it."
-                onDestroy={destroySecret}
-                destroyLabel="Delete message"
-              />
-              {destroyStatus ? <p className="small error">{destroyStatus}</p> : null}
-            </>
-          )}
-        </div>
-      ) : null}
     </form>
   );
 }

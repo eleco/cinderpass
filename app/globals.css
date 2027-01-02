@@ -231,6 +231,17 @@ button:disabled {
   white-space: pre-wrap;
 }
 
+.link-ready { gap: 0.85rem; }
+.link-ready-title { margin: 0; font-size: 1.25rem; display: flex; gap: 0.5rem; align-items: center; }
+.link-ready-title span { color: var(--success, #1f7a4a); }
+.link-ready-text { margin: 0; color: var(--muted); line-height: 1.5; }
+button.copy-main { min-width: 9rem; }
+button.text-danger, button.text-button {
+  background: none; border: 0; min-height: 44px; padding: 0.5rem 0.4rem; font-weight: 600;
+}
+button.text-danger { color: var(--danger); text-decoration: underline; text-underline-offset: 3px; }
+button.text-button { color: var(--accent-ink); justify-self: start; align-self: flex-start; }
+
 .copy-row, .button-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 
 .qr-panel {

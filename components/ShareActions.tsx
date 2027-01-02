@@ -10,12 +10,15 @@ export function ShareActions({
   qrHint = 'Scan with a phone camera. Made in your browser, never sent anywhere.',
   onDestroy,
   destroyLabel,
+  emphasis = false,
 }: {
   url: string;
   shareTitle: string;
   qrHint?: string;
   onDestroy?: () => void;
   destroyLabel?: string;
+  /** The link was just made: Copy is the main action, and Delete steps back to a quiet link. */
+  emphasis?: boolean;
 }) {
   const { copied, copyError, copy } = useCopy();
   const [canShare, setCanShare] = useState(false);
@@ -54,7 +57,7 @@ export function ShareActions({
   return (
     <>
       <div className="copy-row">
-        <button type="button" className="secondary" onClick={() => copy(url)}>
+        <button type="button" className={emphasis ? 'copy-main' : 'secondary'} onClick={() => copy(url)}>
           {copied ? '✓ Copied' : 'Copy link'}
         </button>
         {canShare ? (
@@ -72,7 +75,7 @@ export function ShareActions({
           QR code
         </button>
         {onDestroy && destroyLabel ? (
-          <button type="button" className="danger" onClick={onDestroy}>
+          <button type="button" className={emphasis ? 'text-danger' : 'danger'} onClick={onDestroy}>
             {destroyLabel}
           </button>
         ) : null}

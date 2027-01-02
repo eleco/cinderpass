@@ -119,9 +119,25 @@ describe('creating a secret', () => {
     fireEvent.change(screen.getByLabelText('Delete if not opened within'), { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
     await screen.findByRole('button', { name: 'Delete message' });
+    fireEvent.click(screen.getByRole('button', { name: /Send another secret/ }));
     expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'More options' }));
     expect((screen.getByLabelText('Delete if not opened within') as HTMLSelectElement).value).toBe('24');
+  });
+
+  it('puts the new link first: the empty form steps aside until "Send another secret"', async () => {
+    mockCreate();
+    render(<SecretCreateForm />);
+    fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: 'hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
+    await screen.findByRole('heading', { name: /Your link is ready/ });
+    expect(screen.queryByLabelText('Your secret')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create secret link' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy link' }).className).toBe('copy-main');
+
+    fireEvent.click(screen.getByRole('button', { name: /Send another secret/ }));
+    expect((screen.getByLabelText('Your secret') as HTMLTextAreaElement).value).toBe('');
+    expect(screen.queryByRole('heading', { name: /Your link is ready/ })).toBeNull();
   });
 
   it('refuses a template sent unchanged', () => {
@@ -310,6 +326,7 @@ describe('UX and clipboard polish', () => {
     expect(screen.getByRole('img', { name: 'QR code for this link' })).toBeTruthy();
 
     // Creating a second secret resets the QR panel back to collapsed.
+    fireEvent.click(screen.getByRole('button', { name: /Send another secret/ }));
     fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: 'second-pass' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'QR code' }).getAttribute('aria-expanded')).toBe('false'));
