@@ -1,4 +1,4 @@
-import { base64ToBytes, bytesToBase64 } from './encoding';
+import { base64ToBytes, bytesToBase64, bytesToBase64Url, linkKeyToBytes } from './encoding';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -15,7 +15,7 @@ export async function createSecretMaterial(secret: string, keyMask?: Uint8Array)
   const keyBytes = crypto.getRandomValues(new Uint8Array(32));
   const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['encrypt']);
   const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoder.encode(secret));
-  const keyFragment = keyMask ? `v2.${bytesToBase64(xorInto(keyBytes, keyMask))}` : bytesToBase64(keyBytes);
+  const keyFragment = keyMask ? `v2.${bytesToBase64Url(xorInto(keyBytes, keyMask))}` : bytesToBase64Url(keyBytes);
   return { ciphertext: bytesToBase64(new Uint8Array(ciphertext)), iv: bytesToBase64(iv), keyFragment };
 }
 
@@ -30,9 +30,9 @@ export async function resolveSecretKey(
   try {
     if (keyFragment.startsWith('v2.')) {
       if (!protection?.keyMask) throw new Error('Protection mismatch');
-      return xorInto(base64ToBytes(keyFragment.slice(3), 32), protection.keyMask);
+      return xorInto(linkKeyToBytes(keyFragment.slice(3), 32), protection.keyMask);
     }
-    const key = base64ToBytes(keyFragment, 32);
+    const key = linkKeyToBytes(keyFragment, 32);
     if (protection) {
       if (protection.keyMask) throw new Error('Protection mismatch');
       // Read-only compatibility for legacy SHA-256/XOR links. Never create them.
