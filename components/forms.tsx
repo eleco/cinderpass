@@ -236,22 +236,21 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
         onChange={(e) => setSecret(e.target.value)}
         placeholder="What do you want to send?"
       />
+      {/* The one setting everyone should see: how long the link waits before it is deleted. */}
+      <div className="expiry-line">
+        <label htmlFor="secret-ttl">Delete if not opened within</label>
+        <select id="secret-ttl" className="inline-select" value={ttlHours} onChange={(e) => setTtlHours(e.target.value)}>
+          <option value="1">1 hour</option>
+          <option value="24">1 day</option>
+          <option value="168">7 days</option>
+        </select>
+      </div>
       <div className="send-actions">
         <MoreOptions key={optionsRound} defaultOpen={optionsRound === 0 && Boolean(initial?.title)}>
-          <div className="options-grid">
-            <div>
-              <label className="label" htmlFor="secret-passphrase">Extra password (optional)</label>
-              <PassphraseInput id="secret-passphrase" value={passphrase} onChange={setPassphrase} placeholder="" />
-              <p className="field-hint">They'll need it to open the message. Tell them in person or by phone.</p>
-            </div>
-            <div>
-              <label className="label" htmlFor="secret-ttl">Delete if not opened within</label>
-              <select id="secret-ttl" value={ttlHours} onChange={(e) => setTtlHours(e.target.value)}>
-                <option value="1">1 hour</option>
-                <option value="24">1 day</option>
-                <option value="168">7 days</option>
-              </select>
-            </div>
+          <div>
+            <label className="label" htmlFor="secret-passphrase">Extra password (optional)</label>
+            <PassphraseInput id="secret-passphrase" value={passphrase} onChange={setPassphrase} placeholder="" />
+            <p className="field-hint">They'll need it to open the message. Tell them in person or by phone.</p>
           </div>
           <div>
             <label className="label" htmlFor="secret-title">Title (optional)</label>

@@ -121,7 +121,6 @@ describe('creating a secret', () => {
     await screen.findByRole('button', { name: 'Delete message' });
     fireEvent.click(screen.getByRole('button', { name: /Send another secret/ }));
     expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(screen.getByRole('button', { name: 'More options' }));
     expect((screen.getByLabelText('Delete if not opened within') as HTMLSelectElement).value).toBe('24');
   });
 

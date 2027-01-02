@@ -38,7 +38,13 @@ describe('SendBox', () => {
     fireEvent.click(more);
     expect(more.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByLabelText('Extra password (optional)')).toBeTruthy();
-    expect(screen.getByLabelText('Delete if not opened within')).toBeTruthy();
+  });
+
+  it('shows how long a secret lasts without opening "More options"', () => {
+    render(<SendBox />);
+    const expiry = screen.getByLabelText('Delete if not opened within') as HTMLSelectElement;
+    expect(expiry.value).toBe('24');
+    expect(screen.getAllByRole('button', { name: 'More options' })[0].getAttribute('aria-expanded')).toBe('false');
   });
 
   it('folds "More options" back up and keeps what was typed', () => {
