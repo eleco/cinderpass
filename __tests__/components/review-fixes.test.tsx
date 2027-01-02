@@ -177,7 +177,7 @@ describe('a link that no longer works', () => {
     render(<SecretReader id="abc" />);
     expect(await screen.findByText(/Ask the sender for a new link/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Show the message/ })).toBeNull();
-    expect(screen.queryByText(/Tap twice/)).toBeNull();
+    expect(screen.queryByText(/asked to confirm/)).toBeNull();
   });
 });
 

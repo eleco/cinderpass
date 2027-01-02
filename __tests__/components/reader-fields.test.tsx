@@ -35,3 +35,18 @@ describe('the opened message', () => {
     expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(1);
   });
 });
+
+describe('the reveal hint', () => {
+  it('explains the second tap as a confirmation, not a double tap', async () => {
+    await openSecretPage();
+    expect(await screen.findByText(/asked to confirm, so chat-app previews can.t open it by accident/)).toBeTruthy();
+    expect(screen.queryByText(/Tap twice/)).toBeNull();
+  });
+});
+
+async function openSecretPage() {
+  const encrypted = await createSecretMaterial('x');
+  window.history.replaceState(null, '', `/secret/abc#k=${encodeURIComponent(encrypted.keyFragment)}`);
+  vi.stubGlobal('fetch', vi.fn(async () => ({ status: 200, ok: true, json: async () => ({ passphraseRequired: false, note: null }) })));
+  render(<SecretReader id="abc" />);
+}

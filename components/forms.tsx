@@ -577,7 +577,7 @@ export function SecretReader({ id }: { id: string }) {
           <button disabled={!metaLoaded || isRevealing} className={`btn-block${confirmPending ? ' btn-confirm' : ''}`}>
             {confirmPending ? 'Tap again to open. You can only see it once' : 'Show the message'}
           </button>
-          {confirmPending ? null : <p className="hint-line">Tap twice, so chat previews can&rsquo;t open it.</p>}
+          {confirmPending ? null : <p className="hint-line">You&rsquo;ll be asked to confirm, so chat-app previews can&rsquo;t open it by accident.</p>}
         </>
       )}
       {confirmPending && !revealed ? (
