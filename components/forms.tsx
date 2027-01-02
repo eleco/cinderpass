@@ -441,7 +441,7 @@ function WifiJoin({ text, network }: { text: string; network: string }) {
   return (
     <div className="stack">
       <button type="button" className="secondary btn-block" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        📶 Join this Wi-Fi with a QR code
+        📶 Show a QR code so another device can join this Wi-Fi
       </button>
       {qr ? (
         <div className="qr-panel">
