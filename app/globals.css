@@ -247,6 +247,8 @@ button.mini-copy { min-height: 40px; padding: 0.45rem 0.9rem; flex-shrink: 0; }
 .link-ready-title { margin: 0; font-size: 1.25rem; display: flex; gap: 0.5rem; align-items: center; }
 .link-ready-title span { color: var(--success, #1f7a4a); }
 .link-ready-text { margin: 0; color: var(--muted); line-height: 1.5; }
+.link-ready-deadline { margin: -0.35rem 0 0; font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.link-ready-deadline::before { content: '⏳ '; }
 button.copy-main { min-width: 9rem; }
 button.text-danger, button.text-button {
   background: none; border: 0; min-height: 44px; padding: 0.5rem 0.4rem; font-weight: 600;

@@ -87,6 +87,7 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
   const [secretId, setSecretId] = useState('');
   const [destroyToken, setDestroyToken] = useState('');
   const [sharedTitle, setSharedTitle] = useState('');
+  const [expiresAt, setExpiresAt] = useState(0);
   const [destroyed, setDestroyed] = useState(false);
   const [destroyStatus, setDestroyStatus] = useState('');
   const [status, setStatus] = useState('');
@@ -150,6 +151,7 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
         createdAt: Date.now(), expiresAt: Date.now() + Number(ttlHours) * 3600_000,
       });
       setResultUrl(url);
+      setExpiresAt(Date.now() + Number(ttlHours) * 3600_000);
       setSecretId(data.id);
       setDestroyToken(data.destroyToken);
       setSharedTitle(note.trim() || 'One-time secret');
@@ -207,6 +209,11 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
               <p className="link-ready-text">
                 Send it by text, email or chat. It opens once, then the message is deleted.
                 You'll see when it's opened under &quot;Your links&quot;.
+              </p>
+              <p className="link-ready-deadline">
+                Deleted if not opened by {new Date(expiresAt).toLocaleString(undefined, {
+                  weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+                })}
               </p>
               <div className="code">{resultUrl}</div>
               <ShareActions

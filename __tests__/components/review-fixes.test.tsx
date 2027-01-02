@@ -139,6 +139,19 @@ describe('creating a secret', () => {
     expect(screen.queryByRole('heading', { name: /Your link is ready/ })).toBeNull();
   });
 
+  it('says when the new link will be deleted if nobody opens it', async () => {
+    mockCreate();
+    const now = new Date(2027, 0, 4, 14, 5).getTime();
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    render(<SecretCreateForm />);
+    fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: 'hello' } });
+    fireEvent.change(screen.getByLabelText('Delete if not opened within'), { target: { value: '168' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
+    const deadline = new Date(now + 168 * 3600_000).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    expect(await screen.findByText(new RegExp(`not opened by ${deadline.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+
   it('refuses a template sent unchanged', () => {
     const fetcher = mockCreate();
     render(<SecretCreateForm initial={{ text: 'The door code is ', title: 'Door code', template: true }} />);
