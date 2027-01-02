@@ -105,7 +105,7 @@ describe('creating a secret', () => {
     render(<SecretCreateForm />);
     fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: 'hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete message' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete this link' }));
     await screen.findByText(/Message deleted/);
     expect(heard).toHaveBeenCalledTimes(2); // once for the new link, once for the delete
     window.removeEventListener(OUTBOX_EVENT, heard);
@@ -118,7 +118,7 @@ describe('creating a secret', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More options' }));
     fireEvent.change(screen.getByLabelText('Delete if not opened within'), { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
-    await screen.findByRole('button', { name: 'Delete message' });
+    await screen.findByRole('button', { name: 'Delete this link' });
     fireEvent.click(screen.getByRole('button', { name: /Send another secret/ }));
     expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('false');
     expect((screen.getByLabelText('Delete if not opened within') as HTMLSelectElement).value).toBe('24');
@@ -185,6 +185,19 @@ describe('creating a secret', () => {
     expect(screen.queryByRole('button', { name: 'Wi-Fi' })).toBeNull();
   });
 
+  it('keeps the new link to one line and sets Delete apart from "Send another secret"', async () => {
+    mockCreate();
+    render(<SecretCreateForm />);
+    fireEvent.change(screen.getByLabelText('Your secret'), { target: { value: 'hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
+    await screen.findByRole('heading', { name: /Your link is ready/ });
+    expect(document.querySelector('.link-ready .code')!.className).toContain('code-one-line');
+    expect(screen.getByRole('button', { name: /Send another secret/ }).className).toBe('secondary');
+    const del = screen.getByRole('button', { name: 'Delete this link' });
+    expect(del.className).toBe('text-quiet');
+    expect(del.closest('.link-ready-footer')).toBeTruthy();
+  });
+
   it('refuses a template sent unchanged', () => {
     const fetcher = mockCreate();
     render(<SecretCreateForm initial={{ text: 'The door code is ', title: 'Door code', template: true }} />);
@@ -199,7 +212,7 @@ describe('a pre-filled value that is not a template', () => {
     const fetcher = mockApi({ '/api/secrets': () => [200, { url: 'http://x/secret/abc', id: 'abc', destroyToken: 'd'.repeat(43) }] });
     render(<SecretCreateForm initial={{ text: 'Xy7!pass', title: 'Password' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Create secret link' }));
-    await screen.findByRole('button', { name: 'Delete message' });
+    await screen.findByRole('button', { name: 'Delete this link' });
     expect(fetcher).toHaveBeenCalled();
   });
 });

@@ -163,7 +163,7 @@ test('a passphrase is required, wrong guesses are counted, the right one opens i
 test('the sender can delete a secret before it is opened', async ({ browser }) => {
   const sender = await newPerson(browser);
   const link = await createSecret(sender.page, { message: 'sent to the wrong person' });
-  await sender.page.getByRole('button', { name: 'Delete message' }).click();
+  await sender.page.getByRole('button', { name: 'Delete this link' }).click();
   await expect(sender.page.getByText('Message deleted. The link no longer works.')).toBeVisible();
 
   const recipient = await newPerson(browser);

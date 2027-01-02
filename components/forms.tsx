@@ -238,19 +238,22 @@ export function SecretCreateForm({ initial }: { initial?: { text: string; title?
                   weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
                 })}
               </p>
-              <div className="code">{resultUrl}</div>
+              <div className="code code-one-line" title={resultUrl}>{resultUrl}</div>
               <ShareActions
                 url={resultUrl}
                 shareTitle={sharedTitle}
                 qrHint="Scan with a phone camera. Opening the page won't use up the link until you tap to show it."
-                onDestroy={destroySecret}
-                destroyLabel="Delete message"
                 emphasis
               />
               {destroyStatus ? <p className="small error">{destroyStatus}</p> : null}
             </>
           )}
-          <button type="button" className="text-button" onClick={sendAnother}>+ Send another secret</button>
+          <div className="link-ready-footer">
+            <button type="button" className="secondary" onClick={sendAnother}>+ Send another secret</button>
+            {destroyed ? null : (
+              <button type="button" className="text-quiet" onClick={destroySecret}>Delete this link</button>
+            )}
+          </div>
         </div>
       </form>
     );
