@@ -221,7 +221,19 @@ button:disabled {
 }
 
 .output { word-break: break-word; padding-top: 4px; }
-.output .code { overflow-wrap: anywhere; word-break: break-all; }
+.output .code { overflow-wrap: anywhere; }
+.field-list { display: grid; gap: 0.5rem; }
+.field-row {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem;
+  background: var(--code-bg); border: 1px solid var(--border); border-radius: 12px;
+}
+.field-text { flex: 1; min-width: 0; }
+.field-label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.field-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.05rem;
+  white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px;
+}
+button.mini-copy { min-height: 40px; padding: 0.45rem 0.9rem; flex-shrink: 0; }
 .output .code {
   background: var(--code-bg);
   color: var(--text);

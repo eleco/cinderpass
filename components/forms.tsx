@@ -9,6 +9,7 @@ import { OUTBOX_EVENT, rememberRequest, rememberSent } from '@/lib/outbox';
 import { createRequestKeys, sealAnswer } from '@/lib/sealed';
 import { readHashParam, useHashParam } from './useHashParam';
 import { ShareActions } from './ShareActions';
+import { secretFields } from '@/lib/secret-fields';
 import { useCopy } from './useCopy';
 import { usePathToken } from './usePathToken';
 import { MoreOptions } from './MoreOptions';
@@ -407,6 +408,22 @@ export function SecretReaderFromPath() {
   return <SecretReader id={id} />;
 }
 
+// One "Label: value" line of an opened message, with a button that copies only the value.
+function FieldRow({ label, value }: { label: string; value: string }) {
+  const { copied, copy } = useCopy();
+  return (
+    <div className="field-row">
+      <div className="field-text">
+        <div className="field-label">{label}</div>
+        <div className="field-value">{value}</div>
+      </div>
+      <button type="button" className="secondary mini-copy" aria-label={`Copy ${label}`} onClick={() => copy(value)}>
+        {copied ? '✓' : 'Copy'}
+      </button>
+    </div>
+  );
+}
+
 export function SecretReader({ id }: { id: string }) {
   const [passphrase, setPassphrase] = useState('');
   const [status, setStatus] = useState('');
@@ -510,6 +527,8 @@ export function SecretReader({ id }: { id: string }) {
   }
 
   const revealed = Boolean(secret);
+  const fields = secret ? secretFields(secret) : [];
+
   // Not found, already opened or deleted: nothing on this page can work any more.
   const deadEnd = !metaLoaded && isError && !metaRetryable && Boolean(status) && !revealed;
 
@@ -565,7 +584,13 @@ export function SecretReader({ id }: { id: string }) {
       {secret ? (
         <div className="output stack">
           {label ? <div className="tag-accent">{label}</div> : null}
-          <div className="code">{secret}</div>
+          {fields.length ? (
+            <div className="field-list">
+              {fields.map((field, index) => <FieldRow key={index} label={field.label} value={field.value} />)}
+            </div>
+          ) : (
+            <div className="code">{secret}</div>
+          )}
           <button type="button" className="secondary btn-block" onClick={() => copy(secret)}>
             {copied ? '✓ Copied' : 'Copy message'}
           </button>
